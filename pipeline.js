@@ -10,7 +10,9 @@
     mode() { return this.sample ? "claude" : this.proxy.url && !this.proxy.down ? "proxy" : this.gemini.key ? "gemini" : "offline"; },
     async json(prompt) {
       if (!this.sample && this.proxy.url && !this.proxy.down) {
-        const call = () => fetch(this.proxy.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt }) });
+        // a network failure (offline, worker unreachable) falls back the same way a full quota does
+        const unreachable = () => { this.proxy.down = true; const e = new Error("proxy_unreachable"); e.code = "rate_limited"; return e; };
+        const call = async () => { try { return await fetch(this.proxy.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt }) }); } catch { throw unreachable(); } };
         let res = await call();
         if (res.status === 502) { await new Promise((r) => setTimeout(r, 2500)); res = await call(); }
         if (res.status === 429) { this.proxy.down = true; const e = new Error("rate_limited"); e.code = "rate_limited"; throw e; }

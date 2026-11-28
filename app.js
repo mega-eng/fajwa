@@ -295,7 +295,7 @@ Object.assign(T.en, {
   nextBtn: "Next", jdNo: "Nothing pasted yet", jdYes: (n) => `${n} lines read`, cvNo: "No resume yet", cvYes: "Resume ready",
   runT: "Build the bridge", runP: "Fajwa matches each requirement to proof in your resume. Every plank is one skill.", reqJd: "Job posting", reqCv: "Resume",
   runningT: "Building your bridge", doneT: "Your bridge is built", doneP: (h, m) => `${h} planks hold, ${m} are missing.`, seeRes: "See your result",
-  resT: "Here is your result", buildT: "Placing the planks", buildP: "Each plank is one skill from the posting.", pkHave: "In your resume: plank holds", pkPart: "Weak proof: plank cracks", pkMiss: "Not in your resume: plank falls", lgHave: "Holds", lgPart: "Cracked", lgMiss: "Fell", replay: "Watch again", emptyT: "No result yet", emptyP2: "Start from the job island and cross the bridge.", goJob: "Go to the job",
+  resT: "Here is your result", buildT: "Placing the planks", buildP: "Each plank is one skill from the posting.", rerun: "Analyze again", changedNote: "You changed the inputs. Analyze again to rebuild the bridge.", pkHave: "In your resume: plank holds", pkPart: "Weak proof: plank cracks", pkMiss: "Not in your resume: plank falls", lgHave: "Holds", lgPart: "Cracked", lgMiss: "Fell", replay: "Watch again", emptyT: "No result yet", emptyP2: "Start from the job island and cross the bridge.", goJob: "Go to the job",
 });
 Object.assign(T.ar, {
   h1: "اعبر الفجوة إلى وظيفتك القادمة", h1p: "الصق إعلان الوظيفة وأضف سيرتك، وشاهد الجسر بينهما يُبنى لوحًا لوحًا.", startBtn: "ابدأ الرحلة",
@@ -305,10 +305,13 @@ Object.assign(T.ar, {
   nextBtn: "التالي", jdNo: "لم تلصق شيئًا بعد", jdYes: (n) => `قُرئ ${n} سطرًا`, cvNo: "لا توجد سيرة بعد", cvYes: "السيرة جاهزة",
   runT: "ابنِ الجسر", runP: "تطابق فجوة كل متطلب مع دليل من سيرتك. كل لوح في الجسر مهارة واحدة.", reqJd: "الإعلان", reqCv: "السيرة",
   runningT: "نبني جسرك", doneT: "اكتمل جسرك", doneP: (h, m) => `${h} ألواح ثابتة، و${m} ناقصة.`, seeRes: "اعرض نتيجتك",
-  resT: "إليك نتيجتك", buildT: "نركّب الألواح", buildP: "كل لوح مهارة واحدة من الإعلان.", pkHave: "موجودة في سيرتك: اللوح ثابت", pkPart: "دليلها ضعيف: اللوح متشقق", pkMiss: "غير موجودة في سيرتك: اللوح سقط", lgHave: "ثابتة", lgPart: "متشققة", lgMiss: "سقطت", replay: "شاهد البناء مرة ثانية", emptyT: "لا توجد نتيجة بعد", emptyP2: "ابدأ من جزيرة الوظيفة واعبر الجسر.", goJob: "اذهب إلى الوظيفة",
+  resT: "إليك نتيجتك", buildT: "نركّب الألواح", buildP: "كل لوح مهارة واحدة من الإعلان.", rerun: "حلّل من جديد", changedNote: "غيّرت المدخلات. حلّل من جديد عشان يتبنى الجسر من الأول.", pkHave: "موجودة في سيرتك: اللوح ثابت", pkPart: "دليلها ضعيف: اللوح متشقق", pkMiss: "غير موجودة في سيرتك: اللوح سقط", lgHave: "ثابتة", lgPart: "متشققة", lgMiss: "سقطت", replay: "شاهد البناء مرة ثانية", emptyT: "لا توجد نتيجة بعد", emptyP2: "ابدأ من جزيرة الوظيفة واعبر الجسر.", goJob: "اذهب إلى الوظيفة",
 });
 
 // ---------------------------------------------------------------- resume state
+// any edit after a finished analysis means the bridge no longer matches the inputs: offer a fresh run
+let changed = false;
+function inputsChanged() { if (runState === "done" || runState === "building") { if (runState === "building") { stopBuild(); if (cur) drawBridge(cur); } runState = "idle"; changed = true; } if (runState === "idle") renderRun(); }
 let cvText = "", sampleUsed = false, runState = "idle";
 const cvState = { name: "", ext: "", size: 0, pages: 0 };
 const cvErr = (m) => { $("#cvErr").textContent = m || ""; };
@@ -319,7 +322,7 @@ async function takeCv(file) {
     const r = await readFile(file), txt = r.text.split(/\n/).map((s) => s.trim()).filter(Boolean).join("\n");
     if (!txt) { cvErr(t().scanned); return; }
     Object.assign(cvState, { name: file.name, ext: file.name.split(".").pop(), size: file.size, pages: r.pages || 0 });
-    cvText = txt; sampleUsed = false; cvErr(""); renderCv(); renderRun();
+    cvText = txt; sampleUsed = false; cvErr(""); renderCv(); inputsChanged();
   } catch { cvErr(t().fileErr); }
   $("#cvFile").value = "";
 }
@@ -529,7 +532,7 @@ function renderCv() {
   if (cvText) {
     slot.innerHTML = `<div class="file"><div class="fileTop"><span class="doc">${esc((cvState.ext || "txt").toUpperCase())}</span><div class="meta"><b>${esc(cvState.name || "—")}</b><span class="num">${esc(L.lines(cvText.split("\n").length, cvText.split(/\s+/).filter(Boolean).length))}</span></div><button class="mini" id="cvReplace">${esc(L.replace)}</button><button class="mini" id="cvRemove">${esc(L.remove)}</button></div><div class="preview">${esc(cvText)}</div></div>`;
     $("#cvReplace").onclick = () => $("#cvFile").click();
-    $("#cvRemove").onclick = () => { cvText = ""; sampleUsed = false; Object.assign(cvState, { name: "", ext: "", size: 0, pages: 0 }); renderCv(); renderRun(); renderJdOk(); };
+    $("#cvRemove").onclick = () => { cvText = ""; sampleUsed = false; Object.assign(cvState, { name: "", ext: "", size: 0, pages: 0 }); renderCv(); renderJdOk(); inputsChanged(); };
   } else {
     slot.innerHTML = `<label class="drop" id="cvDrop"><div><div class="ic">${ICON.up}</div><b>${esc(L.dropB)}</b><span>${esc(L.dropS)}</span></div></label>`;
     const d = $("#cvDrop"); d.onclick = (e) => { e.preventDefault(); $("#cvFile").click(); };
@@ -542,7 +545,7 @@ function renderCv() {
 function loadSample(k) {
   $("#jd").value = SAMPLES[k].jd; cvText = SAMPLES[k].cv;
   Object.assign(cvState, { name: "hamoud-alyami-cv.pdf", ext: "pdf", size: 0, pages: 1 }); sampleUsed = true;
-  renderJdOk(); renderCv(); renderRun();
+  renderJdOk(); renderCv(); inputsChanged();
 }
 
 // ---------------------------------------------------------------- stop 3: the bridge
@@ -561,7 +564,7 @@ function renderRun() {
     $("#replay").onclick = () => { runState = "building"; renderRun(); drawBridge(cur, true); };
     return;
   }
-  c.innerHTML = `<h2>${esc(L.runT)}</h2><p>${esc(L.runP)}</p><div class="req"><span class="${hasJ ? "y" : ""}">${esc(L.reqJd)}</span><span class="${hasC ? "y" : ""}">${esc(L.reqCv)}</span></div><button class="go" id="runBtn">${ICON.bolt}<span>${esc(L.run)}</span></button><p class="err" id="err"></p>`;
+  c.innerHTML = `<h2>${esc(L.runT)}</h2><p>${esc(L.runP)}</p><div class="req"><span class="${hasJ ? "y" : ""}">${esc(L.reqJd)}</span><span class="${hasC ? "y" : ""}">${esc(L.reqCv)}</span></div><button class="go" id="runBtn">${ICON.bolt}<span>${esc(changed ? L.rerun : L.run)}</span></button><p class="err" id="err">${esc(changed && cur ? L.changedNote : "")}</p>`;
   $("#runBtn").onclick = run;
 }
 function renderSteps() {
@@ -584,7 +587,7 @@ async function analyze(jd, cv, useLLM) {
 async function run() {
   const jd = $("#jd").value.trim(), cv = cvText.trim();
   if (!jd || !cv) { $("#err").textContent = t().needBoth; if (!jd) setTimeout(() => goTo(1), 900); else if (!cv) setTimeout(() => goTo(2), 900); return; }
-  busy = true; stageInfo = {}; runState = "running"; cur = null; renderRun(); drawBridge(null); renderResult();
+  changed = false; busy = true; stageInfo = {}; runState = "running"; cur = null; renderRun(); drawBridge(null); renderResult();
   let rec = null, errMsg = "";
   try { rec = await analyze(jd, cv, true); }
   catch (e) {
@@ -635,7 +638,7 @@ function renderResult() {
 let ringWait = null;
 function checkRing() { if (ringWait && scrollY / VH > 3.5) { const f = ringWait; ringWait = null; shownId = cur && cur.id; requestAnimationFrame(f); } }
 function newAnalysis() {
-  stopBuild(); cur = null; runState = "idle"; $("#jd").value = ""; cvText = ""; sampleUsed = false; Object.assign(cvState, { name: "", ext: "", size: 0, pages: 0 });
+  stopBuild(); changed = false; cur = null; runState = "idle"; $("#jd").value = ""; cvText = ""; sampleUsed = false; Object.assign(cvState, { name: "", ext: "", size: 0, pages: 0 });
   history.replaceState(null, "", "#/new"); renderJdOk(); renderCv(); renderRun(); drawBridge(null); renderResult(); goTo(1);
 }
 
@@ -756,7 +759,7 @@ async function boot() {
   addEventListener("resize", () => { sizeBox(); lastF = -1; });
   addEventListener("scroll", checkRing, { passive: true });
   document.addEventListener("click", (e) => { const a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); goTo(+a.dataset.go); } });
-  $("#jd").addEventListener("input", () => { sampleUsed = false; renderJdOk(); if (runState !== "running" && runState !== "building") renderRun(); });
+  $("#jd").addEventListener("input", () => { sampleUsed = false; renderJdOk(); if (runState !== "running") inputsChanged(); });
   $("#sAr").onclick = () => loadSample("ar"); $("#sEn").onclick = () => loadSample("en");
   $("#langBtn").onclick = () => { lang = lang === "ar" ? "en" : "ar"; store.set("fajwa.lang", lang); applyLang(); };
   $("#cvFile").onchange = () => takeCv($("#cvFile").files[0]);

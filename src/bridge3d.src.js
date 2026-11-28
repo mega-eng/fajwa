@@ -112,7 +112,7 @@ const B = {
     this.renderer.setSize(w, h, false); this.composer.setSize(w, h); this.camera.aspect = w / h;
     const fitW = (SPAN + 1.6) / (Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect);
     this.narrow = w / h < 0.9;
-    this.dist = Math.max(fitW * 1.12, 16.5); this.camera.updateProjectionMatrix();
+    this.dist = Math.max(fitW * 0.98, 13); this.camera.updateProjectionMatrix(); this.loop();
   },
 
   // Give every particle an assemble target (tA), a final target (tB) and a start delay.
@@ -192,7 +192,7 @@ const B = {
     // cinematic move after a build: from low beside the job's tower to the front view
     const d = this.dist || 26, side0 = this.group.scale.x < 0 ? 1 : -1;
     // narrow screens: look down the bridge diagonally so it recedes into depth instead of shrinking
-    const front = this.narrow ? { x: side0 * 19, y: 6.4, z: 9.5, lx: -side0 * 1.5, ly: 3.4, lz: 0 } : { x: 0, y: 3.6, z: d, lx: 0, ly: 2.8, lz: 0 };
+    const front = this.narrow ? { x: side0 * 17, y: 4.2, z: 10, lx: -side0 * 1.5, ly: 0.6, lz: 0 } : { x: 0, y: 3.2, z: d, lx: 0, ly: 0.7, lz: 0 };
     if (!this.real || this.reduce) return front;
     const k = ease(t / BUILD_CAM), side = this.group.scale.x < 0 ? 1 : -1;
     const start = { x: side * (SPAN * 1.25), y: 0.9, z: d * 0.42, lx: -side * SPAN * 0.4, ly: 0.6, lz: 0 };
@@ -207,6 +207,7 @@ const B = {
     const step = () => {
       this.raf = null;
       if (document.hidden) return;
+      if (!this.host.offsetParent) return; // view hidden: pause until resize() wakes us
       const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
       const t = (now - this.t0) / 1000, bt = (now - this.built) / 1000;
       const P = this.pos, A = this.tA, Bt = this.tB, C = this.col, TC = this.tcol, AM = this.amp, DL = this.delay, HD = this.hold, ph = this.phase;
@@ -250,7 +251,7 @@ const B = {
     const settled = bt > BUILD_CAM || this.reduce;
     for (const L of this.labels) {
       const pk = this.planks[L.i], cx = (pk.x0 + pk.x1) / 2;
-      const q = this.project(cx, L.row ? -0.75 : 0.55, Z), shown = (this.reduce || bt > pk.t + 0.3) && (!this.narrow || this.hl === L.i);
+      const q = this.project(cx, L.row ? -0.75 : 0.55, Z), shown = (this.reduce || bt > pk.t + 0.3) && ((!this.narrow && this.labels.length <= 8) || this.hl === L.i);
       L.el.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translate(-50%, ${L.row ? "0" : "-100%"})`;
       L.el.style.opacity = !shown ? 0 : this.hl != null ? (this.hl === L.i ? 1 : 0.25) : settled ? 0.92 : 0.75;
       L.el.classList.toggle("on", this.hl === L.i);

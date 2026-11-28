@@ -14,7 +14,7 @@
         let res = await call();
         if (res.status === 502) { await new Promise((r) => setTimeout(r, 2500)); res = await call(); }
         if (res.status === 429) { this.proxy.down = true; const e = new Error("rate_limited"); e.code = "rate_limited"; throw e; }
-        if (!res.ok) throw new Error("proxy " + res.status);
+        if (!res.ok) { this.proxy.down = true; const e = new Error("proxy_unavailable"); e.code = "rate_limited"; throw e; }
         const j = await res.json();
         return JSON.parse(String(j.text || "").replace(/^```json|```$/g, "").trim());
       }

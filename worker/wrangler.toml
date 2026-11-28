@@ -1,0 +1,15 @@
+name = "fajwa-proxy"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://mega-eng.github.io"
+GEMINI_MODEL = "gemini-3.5-flash"
+DAILY_LIMIT = "150"
+PER_IP_LIMIT = "12"
+
+# Create the namespace with: npx wrangler kv namespace create FAJWA_KV
+# then paste the id it prints below.
+[[kv_namespaces]]
+binding = "FAJWA_KV"
+id = "d32226a67b794912abeb1b3e68306a36"

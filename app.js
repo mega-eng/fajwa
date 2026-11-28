@@ -120,7 +120,7 @@ const onStep = (k, info) => { stageInfo[k] = info; renderStages(); };
 
 // ---------- bridge ----------
 let B3 = false;
-function updateBridge() { if (B3) window.Bridge3D.setRows(last ? last.order : null, lang === "ar"); else drawBridge(); }
+function updateBridge() { if (B3) window.Bridge3D.setRows(last ? last.order.map((r) => ({ ...r, label: Fajwa.byId(r.skill_id).name })) : null, lang === "ar"); else drawBridge(); }
 function placeLabels() {
   const B = window.Bridge3D; if (!B3) return;
   const j = B.project(-10.5, -1.6, 0), y = B.project(10.5, -1.6, 0);
@@ -286,7 +286,8 @@ async function boot() {
   Fajwa.LLM.proxy.url = (window.FAJWA_CONFIG && window.FAJWA_CONFIG.proxy) || "";
   Fajwa.LLM.gemini.key = store.get("fajwa.key") || ""; Fajwa.LLM.gemini.model = store.get("fajwa.model") || "gemini-3.5-flash";
   $("#key").value = Fajwa.LLM.gemini.key; $("#model").value = Fajwa.LLM.gemini.model;
-  B3 = !!(window.Bridge3D && window.Bridge3D.init($("#glHost"), { onPick: (i) => focusRow(i), onHover: tip, onFrame: placeLabels }));
+  if (!window.Bridge3D) await new Promise((r) => { addEventListener("bridge3d", r, { once: true }); setTimeout(r, 5000); });
+  B3 = !!(window.Bridge3D && window.Bridge3D.init($("#glHost"), { labelHost: $("#glLabels"), onPick: (i) => focusRow(i), onHover: tip, onFrame: placeLabels }));
   if (!B3) { $("#bridgeFallback").style.display = "block"; $("#lblJob").hidden = $("#lblYou").hidden = true; }
   applyLang(); ro.observe($("#bridge")); updateBridge();
   $("#langBtn").onclick = () => { lang = lang === "ar" ? "en" : "ar"; store.set("fajwa.lang", lang); applyLang(); };

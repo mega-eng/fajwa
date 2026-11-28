@@ -36,7 +36,15 @@ Offline baseline (alias matching, no LLM), measured 2026-11-28:
 | Hard | 60.0 | 10.3 | 17.6 |
 | Real | 96.0 | 78.1 | 86.2 |
 
-LLM results (Gemini 3.5 Flash): *to be added after the public run.* Results from different models differ, so each number is labelled with the model that produced it.
+With the LLM (Gemini via the proxy, measured 2026-11-28; `gemini-3.5-flash` was overloaded that day, so 31 of 32 items were answered by the fallback `gemini-3.5-flash-lite`):
+
+| Set | Precision | Recall | F1 | Importance accuracy |
+|---|---|---|---|---|
+| Standard | 97.8 | 93.7 | 95.7 | 100 |
+| Hard | 86.4 | 65.5 | 74.5 | 94.7 |
+| Real | 93.4 | 85.6 | 89.3 | 98.9 |
+
+The LLM matters most on the hard set (F1 17.6 → 74.5), where the posting never names the skill. On real postings it adds about 3 F1 points over alias matching. Grounding rejected 1 quote out of all 32 items. Results from other models differ, so each number is labelled with the model that produced it.
 
 **Limitations, stated honestly:**
 - Gold labels come from one annotator, who also wrote the aliases. That is why the baseline scores so high on the standard set. The hard and real sets exist to check against that bias.

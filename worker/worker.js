@@ -5,7 +5,7 @@
 // Bindings (wrangler.toml / dashboard):
 //   secret  GEMINI_KEY      — your Gemini API key (set with `wrangler secret put GEMINI_KEY`)
 //   var     ALLOWED_ORIGIN  — e.g. https://mega-eng.github.io
-//   var     GEMINI_MODEL    — e.g. gemini-3.5-flash
+//   var     GEMINI_MODEL    — one model or a comma-separated fallback list
 //   var     DAILY_LIMIT     — total LLM calls per day, e.g. 150
 //   var     PER_IP_LIMIT    — LLM calls per visitor per day, e.g. 12
 //   kv      FAJWA_KV        — KV namespace for counters
@@ -48,15 +48,20 @@ export default {
     if (!(await bump(env.FAJWA_KV, `ip:${day}:${ip}`, parseInt(env.PER_IP_LIMIT || "12", 10)))) return json({ error: "rate_limited", scope: "visitor" }, 429, h);
     if (!(await bump(env.FAJWA_KV, `all:${day}`, parseInt(env.DAILY_LIMIT || "150", 10)))) return json({ error: "rate_limited", scope: "daily" }, 429, h);
 
-    const model = env.GEMINI_MODEL || "gemini-3.5-flash";
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: "application/json" } }),
-    });
-    if (!r.ok) return json({ error: "upstream", status: r.status }, 502, h);
-    const j = await r.json();
-    const text = j?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
-    return json({ text, model }, 200, h);
+    // GEMINI_MODEL may list several models, comma-separated: the first one that answers wins.
+    const models = (env.GEMINI_MODEL || "gemini-3.5-flash").split(",").map((m) => m.trim()).filter(Boolean);
+    const tried = [];
+    for (const model of models) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: "application/json" } }),
+      });
+      if (!r.ok) { tried.push(`${model}:${r.status}`); if ([404, 429, 500, 503].includes(r.status)) continue; break; }
+      const j = await r.json();
+      const text = j?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+      return json({ text, model }, 200, h);
+    }
+    return json({ error: "upstream", tried }, 502, h);
   },
 };

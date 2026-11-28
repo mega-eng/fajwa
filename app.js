@@ -128,9 +128,9 @@ const T = {
 
 const SAMPLES = {
   en: { jd: "Junior Machine Learning Engineer — Riyadh\nBuild and deploy ML models in Python and take them to production.\nStrong SQL and data cleaning skills.\nExperience with PyTorch and scikit-learn.\nBuild REST APIs with FastAPI.\nExperience with RAG and vector databases is a plus.\nDocker and cloud (AWS) are nice to have.\n1+ years of experience in a similar role.\nClear communication in English.",
-    cv: "Sara Alharbi — Junior Data Scientist\nB.Sc. Computer Science, King Saud University, 2021 - 2025\nSkills: Python, pandas, scikit-learn, SQL, Matplotlib\nData Science Intern, Elm — Jun 2024 - Sep 2024\nProject: churn prediction with XGBoost; cleaned 40k customer records and tuned with cross-validation\nProject: small Flask API serving a trained model\nCourse: Introduction to Deep Learning with PyTorch (online)\nPresented findings to the faculty panel in English" },
+    cv: "Hamoud Alyami — Junior Data Scientist\nB.Sc. Computer Science, King Saud University, 2021 - 2025\nSkills: Python, pandas, scikit-learn, SQL, Matplotlib\nData Science Intern, Elm — Jun 2024 - Sep 2024\nProject: churn prediction with XGBoost; cleaned 40k customer records and tuned with cross-validation\nProject: small Flask API serving a trained model\nCourse: Introduction to Deep Learning with PyTorch (online)\nPresented findings to the faculty panel in English" },
   ar: { jd: "مطلوب مهندس ذكاء اصطناعي حديث تخرج - جدة\nإجادة لغة بايثون والتعلم العميق\nخبرة في بناء تطبيقات تعتمد على النماذج اللغوية الكبيرة\nمعرفة بتقنية التوليد المعزز بالاسترجاع RAG\nيفضل خبرة في معالجة اللغة العربية\nالعمل ضمن فريق وإجادة اللغة الإنجليزية",
-    cv: "سارة الحربي - خريجة علوم حاسب\nبكالوريوس علوم الحاسب، جامعة الملك عبدالعزيز 2021 - 2025\nالمهارات: بايثون، باندا، تعلم الآلة\nمتدربة علم بيانات، شركة سدايا 2024 - 2024\nمشروع: نموذج يصنف تغريدات عربية حسب المشاعر باستخدام BERT\nدورة: مقدمة في النماذج اللغوية الكبيرة\nعملت مع فريق من أربعة طلاب في مشروع التخرج" },
+    cv: "حمود اليامي - خريج علوم حاسب\nبكالوريوس علوم الحاسب، جامعة الملك عبدالعزيز 2021 - 2025\nالمهارات: بايثون، باندا، تعلم الآلة\nمتدرب علم بيانات، شركة سدايا 2024 - 2024\nمشروع: نموذج يصنف تغريدات عربية حسب المشاعر باستخدام BERT\nدورة: مقدمة في النماذج اللغوية الكبيرة\nعملت مع فريق من أربعة طلاب في مشروع التخرج" },
 };
 
 let lang = store.get("fajwa.lang") || ((navigator.language || "").startsWith("ar") ? "ar" : "en");
@@ -476,7 +476,7 @@ function renderCv() {
 }
 function loadSample(k) {
   $("#jd").value = SAMPLES[k].jd; cvText = SAMPLES[k].cv;
-  Object.assign(cvState, { name: "sara-alharbi-cv.pdf", ext: "pdf", size: 0, pages: 1 }); sampleUsed = true;
+  Object.assign(cvState, { name: "hamoud-alyami-cv.pdf", ext: "pdf", size: 0, pages: 1 }); sampleUsed = true;
   renderJdOk(); renderCv(); renderRun();
 }
 

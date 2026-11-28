@@ -286,9 +286,32 @@ async function runEval(useLLM) {
 }
 
 
+// ---------------------------------------------------------------- journey copy (added on top of the shared dictionary)
+Object.assign(T.en, {
+  h1: "Cross the gap to your next job", h1p: "Paste a job posting, add your resume, and watch the bridge between them build itself, plank by plank.", startBtn: "Start the journey",
+  nJob: "The job", nCv: "Your resume", nBridge: "The bridge", nRes: "Your result",
+  jdT: "Paste the job posting", jdP: "Responsibilities, requirements and nice-to-haves. Fajwa reads every line.",
+  cvT: "Add your resume", cvP: "It stays in your browser. Only the text is read.",
+  nextBtn: "Next", jdNo: "Nothing pasted yet", jdYes: (n) => `${n} lines read`, cvNo: "No resume yet", cvYes: "Resume ready",
+  runT: "Build the bridge", runP: "Fajwa matches each requirement to proof in your resume. Every plank is one skill.", reqJd: "Job posting", reqCv: "Resume",
+  runningT: "Building your bridge", doneT: "Your bridge is built", doneP: (h, m) => `${h} planks hold, ${m} are missing.`, seeRes: "See your result",
+  resT: "Here is your result", emptyT: "No result yet", emptyP2: "Start from the job island and cross the bridge.", goJob: "Go to the job",
+});
+Object.assign(T.ar, {
+  h1: "اعبر الفجوة إلى وظيفتك القادمة", h1p: "الصق إعلان الوظيفة وأضف سيرتك، وشاهد الجسر بينهما يُبنى لوحًا لوحًا.", startBtn: "ابدأ الرحلة",
+  nJob: "الوظيفة", nCv: "سيرتك", nBridge: "الجسر", nRes: "النتيجة",
+  jdT: "الصق إعلان الوظيفة", jdP: "المهام والمتطلبات والمهارات المفضلة. فجوة تقرأ كل سطر.",
+  cvT: "أضف سيرتك الذاتية", cvP: "تبقى في متصفحك، ويُقرأ النص فقط.",
+  nextBtn: "التالي", jdNo: "لم تلصق شيئًا بعد", jdYes: (n) => `قُرئ ${n} سطرًا`, cvNo: "لا توجد سيرة بعد", cvYes: "السيرة جاهزة",
+  runT: "ابنِ الجسر", runP: "تطابق فجوة كل متطلب مع دليل من سيرتك. كل لوح في الجسر مهارة واحدة.", reqJd: "الإعلان", reqCv: "السيرة",
+  runningT: "نبني جسرك", doneT: "اكتمل جسرك", doneP: (h, m) => `${h} ألواح ثابتة، و${m} ناقصة.`, seeRes: "اعرض نتيجتك",
+  resT: "إليك نتيجتك", emptyT: "لا توجد نتيجة بعد", emptyP2: "ابدأ من جزيرة الوظيفة واعبر الجسر.", goJob: "اذهب إلى الوظيفة",
+});
+
 // ---------------------------------------------------------------- resume state
-let cvText = "";
+let cvText = "", sampleUsed = false, runState = "idle";
 const cvState = { name: "", ext: "", size: 0, pages: 0 };
+const cvErr = (m) => { $("#cvErr").textContent = m || ""; };
 async function takeCv(file) {
   if (!file) return;
   cvErr(t().reading);
@@ -296,140 +319,182 @@ async function takeCv(file) {
     const r = await readFile(file), txt = r.text.split(/\n/).map((s) => s.trim()).filter(Boolean).join("\n");
     if (!txt) { cvErr(t().scanned); return; }
     Object.assign(cvState, { name: file.name, ext: file.name.split(".").pop(), size: file.size, pages: r.pages || 0 });
-    cvText = txt; sampleUsed = false; renderDock();
+    cvText = txt; sampleUsed = false; cvErr(""); renderCv(); renderRun();
   } catch { cvErr(t().fileErr); }
   $("#cvFile").value = "";
 }
-const cvErr = (m) => { const e = $("#c1Err"); if (e) e.textContent = m; };
-let sampleUsed = false;
 
-// ---------------------------------------------------------------- scene geometry (image space 1672x941)
+// ---------------------------------------------------------------- the camera (pure CSS transform over the photo)
 const IMG = { w: 1672, h: 941 };
+// each stop: which image point (fractions) is placed where on screen (fractions), and how close the camera is
+const STOPS = {
+  wide: [
+    { p: [0.5, 0.47], at: [0.5, 0.5], z: 1 },      // intro
+    { p: [0.2, 0.37], at: [0.3, 0.46], z: 1.55 },  // job island, card on the right
+    { p: [0.84, 0.44], at: [0.7, 0.46], z: 1.55 }, // your island, card on the left
+    { p: [0.52, 0.5], at: [0.5, 0.4], z: 1.38 },   // the bridge
+    { p: [0.52, 0.46], at: [0.5, 0.3], z: 1.05 },  // pull back for the result
+  ],
+  tall: [
+    { p: [0.52, 0.47], at: [0.5, 0.42], z: 1 },
+    { p: [0.2, 0.37], at: [0.5, 0.3], z: 1.15 },
+    { p: [0.84, 0.44], at: [0.5, 0.3], z: 1.15 },
+    { p: [0.52, 0.5], at: [0.5, 0.3], z: 1.05 },
+    { p: [0.52, 0.47], at: [0.5, 0.22], z: 1 },
+  ],
+};
+const cam = { x: 0, y: 0, z: 1, ready: false };
+let VW = innerWidth, VH = innerHeight, BW = 0, BH = 0;
+function sizeBox() {
+  VW = innerWidth; VH = innerHeight;
+  const s = Math.max(VW / IMG.w, VH / IMG.h); BW = IMG.w * s; BH = IMG.h * s;
+  const b = $("#box"); b.style.width = BW + "px"; b.style.height = BH + "px";
+  const c = $("#motes"); c.width = VW * Math.min(devicePixelRatio, 2); c.height = VH * Math.min(devicePixelRatio, 2);
+}
+const ease = (k) => k * k * (3 - 2 * k);
+function target() {
+  const list = VW / VH < 0.9 ? STOPS.tall : STOPS.wide;
+  const f = Math.max(0, Math.min(list.length - 1, scrollY / VH)), i = Math.min(list.length - 2, Math.floor(f)), k = ease(f - i);
+  const A = list[i], B = list[i + 1], mix = (a, b) => a + (b - a) * k;
+  const z = mix(A.z, B.z), px = mix(A.p[0], B.p[0]), py = mix(A.p[1], B.p[1]), ax = mix(A.at[0], B.at[0]), ay = mix(A.at[1], B.at[1]);
+  let x = ax * VW - px * BW * z, y = ay * VH - py * BH * z;
+  x = Math.min(0, Math.max(VW - BW * z, x)); y = Math.min(0, Math.max(VH - BH * z, y)); // never show an edge
+  return { x, y, z, f };
+}
+let lastF = -1;
+function frame() {
+  const g = target(), k = reduceMotion || !cam.ready ? 1 : 0.09;
+  cam.x += (g.x - cam.x) * k; cam.y += (g.y - cam.y) * k; cam.z += (g.z - cam.z) * k; cam.ready = true;
+  const b = $("#box");
+  cam.x = Math.min(0, Math.max(VW - BW * cam.z, cam.x)); cam.y = Math.min(0, Math.max(VH - BH * cam.z, cam.y));
+  b.style.transform = `translate3d(${cam.x.toFixed(2)}px,${cam.y.toFixed(2)}px,0) scale(${cam.z.toFixed(4)})`;
+  b.style.setProperty("--inv", (1 / cam.z).toFixed(4));
+  if (Math.abs(g.f - lastF) > 0.002) { lastF = g.f; progress(g.f); }
+  motes();
+  requestAnimationFrame(frame);
+}
+function progress(f) {
+  const i = Math.round(f);
+  $$("#prog a").forEach((a, n) => { a.firstChild.style.transform = `scaleY(${Math.max(0, Math.min(1, f - n + 0.5))})`; });
+  $$("nav.steps a").forEach((a) => a.classList.toggle("on", +a.dataset.go === i));
+  document.body.classList.toggle("atRes", f > 3.45);
+  $$(".gl .dot").forEach((d, n) => (d.style.top = ((f / 4) * 100 + n * 7) % 100 + "%"));
+}
+const goTo = (i) => scrollTo({ top: i * VH, behavior: reduceMotion ? "auto" : "smooth" });
+
+// light dust over the dusk; a few dozen points on a 2D canvas, nothing to load
+const M = [];
+function motes() {
+  if (reduceMotion) return;
+  const c = $("#motes"), x = c.getContext("2d"), w = c.width, h = c.height;
+  if (!M.length) for (let i = 0; i < 46; i++) M.push({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.8, v: 0.00008 + Math.random() * 0.00025, a: Math.random() * 6.28 });
+  x.clearRect(0, 0, w, h);
+  for (const m of M) {
+    m.y -= m.v; m.a += 0.01; if (m.y < -0.02) { m.y = 1.02; m.x = Math.random(); }
+    const px = (m.x + Math.sin(m.a) * 0.004) * w, py = (m.y - (scrollY / VH) * 0.03 * m.r) * h % h;
+    x.globalAlpha = 0.25 + 0.35 * Math.sin(m.a * 0.7) ** 2; x.fillStyle = m.r > 1.8 ? "#ffd7a1" : "#ffffff";
+    x.beginPath(); x.arc(px, py < 0 ? py + h : py, m.r * (w / VW), 0, 6.283); x.fill();
+  }
+}
+
+// ---------------------------------------------------------------- the bridge overlay (image space)
 const DECK = { p0: [548, 428], c: [872, 560], p2: [1198, 452] };
-const ANCH = { job: [330, 342], you: [1408, 404], gap: [873, 310] };
-const bez = (t) => { const u = 1 - t, a = DECK.p0, c = DECK.c, b = DECK.p2; return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]; };
-function toScreen([x, y]) {
-  const sc = $("#scene"), W = sc.clientWidth, H = sc.clientHeight, s = Math.max(W / IMG.w, H / IMG.h);
-  return { x: (W - IMG.w * s) / 2 + x * s + sc.offsetLeft, y: (H - IMG.h * s) / 2 + y * s + sc.offsetTop };
-}
-function placeTags() {
-  const put = (el, p) => { const q = toScreen(p); el.style.left = q.x + "px"; el.style.top = q.y + "px"; };
-  put($("#tagJob"), ANCH.job); put($("#tagYou"), ANCH.you); put($("#gapPill"), ANCH.gap);
-}
+const bez = (u) => { const v = 1 - u, a = DECK.p0, c = DECK.c, b = DECK.p2; return [v * v * a[0] + 2 * v * u * c[0] + u * u * b[0], v * v * a[1] + 2 * v * u * c[1] + u * u * b[1]]; };
 const NS = "http://www.w3.org/2000/svg";
 const svgEl = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
+const deckPath = (a, b, dy) => { const pts = []; for (let k = 0; k <= 8; k++) { const [x, y] = bez(a + ((b - a) * k) / 8); pts.push(`${x.toFixed(1)},${(y + dy).toFixed(1)}`); } return "M" + pts.join(" L"); };
+function ghostBridge(running) {
+  const g = $("#ovBridge"), hg = $("#ovHang"); g.textContent = ""; hg.textContent = ""; $("#ov").classList.remove("planksIn");
+  const n = 12;
+  for (let k = 0; k < n; k++) {
+    const a = 0.035 + (k / n) * 0.93 + 0.006, b = 0.035 + ((k + 1) / n) * 0.93 - 0.006;
+    const p = svgEl("path", { d: deckPath(a, b, -6), stroke: "rgba(255,255,255,.55)", "stroke-width": 3, fill: "none", "stroke-linecap": "round", "stroke-dasharray": "2 7" }, g);
+    if (running && !reduceMotion) p.innerHTML = `<animate attributeName="stroke" values="rgba(255,255,255,.35);#e4dbff;rgba(255,255,255,.35)" dur="1.4s" begin="${(k * 0.11).toFixed(2)}s" repeatCount="indefinite"/><animate attributeName="stroke-width" values="3;7;3" dur="1.4s" begin="${(k * 0.11).toFixed(2)}s" repeatCount="indefinite"/>`;
+  }
+  $("#gapPill").hidden = true;
+}
 function drawBridge(rec) {
-  const g = $("#ovBridge"), hg = $("#ovHang"); g.textContent = ""; hg.textContent = "";
-  const svg = $("#ov"); svg.classList.remove("planksIn");
-  if (!rec) return;
+  if (!rec) { ghostBridge(runState === "running"); return; }
+  const g = $("#ovBridge"), hg = $("#ovHang"), svg = $("#ov"); g.textContent = ""; hg.textContent = ""; svg.classList.remove("planksIn");
   const rows = rec.order, tot = rows.reduce((a, r) => a + (r.importance === "required" ? 1.25 : 1), 0) || 1;
-  const t0 = 0.035, t1 = 0.965, span = t1 - t0, gapT = 0.006;
-  let t = t0;
-  const segs = rows.map((r, i) => { const w = (span * (r.importance === "required" ? 1.25 : 1)) / tot; const s = { r, i, a: t + gapT, b: t + w - gapT }; t += w; return s; });
-  const path = (a, b, dy) => { const pts = []; for (let k = 0; k <= 8; k++) { const [x, y] = bez(a + ((b - a) * k) / 8); pts.push(`${x.toFixed(1)},${(y + dy).toFixed(1)}`); } return "M" + pts.join(" L"); };
+  const t0 = 0.035, span = 0.93, gapT = 0.006;
+  let u = t0;
+  const segs = rows.map((r, i) => { const w = (span * (r.importance === "required" ? 1.25 : 1)) / tot; const s = { r, i, a: u + gapT, b: u + w - gapT }; u += w; return s; });
   segs.forEach((s, k) => {
-    const st = s.r.status, delay = (0.25 + k * 0.09).toFixed(2) + "s";
-    const wrap = svgEl("g", { class: "pk", style: `animation-delay:${delay}`, "data-i": s.i }, g);
-    if (st === "have") { svgEl("path", { d: path(s.a, s.b, -6), stroke: "#b49dff", "stroke-width": 9, fill: "none", "stroke-linecap": "round", filter: "url(#glow)", opacity: 0.95 }, wrap); svgEl("path", { d: path(s.a, s.b, -6), stroke: "#f1ecff", "stroke-width": 2.2, fill: "none", "stroke-linecap": "round", opacity: 0.9 }, wrap); }
-    else if (st === "partial") svgEl("path", { d: path(s.a, s.b, -6), stroke: "#d9ceff", "stroke-width": 7, fill: "none", "stroke-linecap": "round", "stroke-dasharray": "6 5", filter: "url(#glow)", opacity: 0.9 }, wrap);
-    else { svgEl("path", { d: path(s.a, s.b, -6), stroke: "#2a1d5c", "stroke-width": 11, fill: "none", opacity: 0.55 }, wrap); svgEl("path", { d: path(s.a, s.b, -6), stroke: "#ffb04d", "stroke-width": 2, fill: "none", "stroke-dasharray": "4 4", filter: "url(#glow)" }, wrap); }
+    const st = s.r.status, wrap = svgEl("g", { class: "pk", style: `animation-delay:${(0.2 + k * 0.08).toFixed(2)}s`, "data-i": s.i }, g);
+    if (st === "have") { svgEl("path", { d: deckPath(s.a, s.b, -6), stroke: "#b49dff", "stroke-width": 9, fill: "none", "stroke-linecap": "round", filter: "url(#glow)", opacity: 0.95 }, wrap); svgEl("path", { d: deckPath(s.a, s.b, -6), stroke: "#f1ecff", "stroke-width": 2.2, fill: "none", "stroke-linecap": "round", opacity: 0.9 }, wrap); }
+    else if (st === "partial") svgEl("path", { d: deckPath(s.a, s.b, -6), stroke: "#d9ceff", "stroke-width": 7, fill: "none", "stroke-linecap": "round", "stroke-dasharray": "6 5", filter: "url(#glow)", opacity: 0.9 }, wrap);
+    else { svgEl("path", { d: deckPath(s.a, s.b, -6), stroke: "#2a1d5c", "stroke-width": 11, fill: "none", opacity: 0.55 }, wrap); svgEl("path", { d: deckPath(s.a, s.b, -6), stroke: "#ffb04d", "stroke-width": 2, fill: "none", "stroke-dasharray": "4 4", filter: "url(#glow)" }, wrap); }
+    wrap.onclick = () => openDetails(s.i);
   });
-  // missing skills hang below the deck on small cards
+  // the most important missing skills hang under the deck; two lanes so labels never collide
   const hang = segs.filter((s) => s.r.status === "missing" || s.r.status === "unverified").sort((a, b) => (a.r.importance === b.r.importance ? 0 : a.r.importance === "required" ? -1 : 1)).slice(0, 5).sort((a, b) => a.a - b.a);
-  const lanes = []; // greedy lane assignment so tags never overlap
+  const lanes = [];
   hang.forEach((s, k) => {
-    const [x, y] = bez((s.a + s.b) / 2), w = Math.min(138, 32 + nameOf(s.r).length * 7.6), h = 42;
+    const nm = nameOf(s.r), [x, y] = bez((s.a + s.b) / 2), w = Math.min(138, 32 + nm.length * 7.6), h = 42;
     let lane = 0; while (lanes[lane] != null && lanes[lane] > x - w / 2 - 10) lane++; if (lane > 1) return; lanes[lane] = x + w / 2;
     const drop = 54 + lane * 52;
-    const gr = svgEl("g", { class: "hang", style: `animation-delay:${(0.9 + k * 0.12).toFixed(2)}s`, tabindex: 0, role: "button", "aria-label": nameOf(s.r) }, hg);
+    const gr = svgEl("g", { class: "hang", style: `animation-delay:${(0.9 + k * 0.12).toFixed(2)}s`, tabindex: 0, role: "button", "aria-label": nm }, hg);
     svgEl("line", { x1: x, y1: y - 2, x2: x, y2: y + drop, stroke: "rgba(255,255,255,.75)", "stroke-width": 1.4 }, gr);
-    svgEl("rect", { class: "card", x: x - w / 2, y: y + drop, width: w, height: h, rx: 12, fill: "rgba(255,255,255,.88)", filter: "url(#soft)" }, gr);
+    svgEl("rect", { x: x - w / 2, y: y + drop, width: w, height: h, rx: 12, fill: "rgba(255,255,255,.9)", filter: "url(#soft)" }, gr);
     svgEl("circle", { cx: x - w / 2 + 14, cy: y + drop + h / 2, r: 4, fill: s.r.importance === "required" ? "#f08a12" : "#f6b35f" }, gr);
-    const tx = svgEl("text", { x: x + 9, y: y + drop + h / 2 + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: "#241a52", direction: /[\u0600-\u06ff]/.test(nameOf(s.r)) ? "rtl" : "ltr" }, gr);
-    tx.textContent = nameOf(s.r).length > 15 ? nameOf(s.r).slice(0, 14) + "…" : nameOf(s.r);
+    const tx = svgEl("text", { x: x + 9, y: y + drop + h / 2 + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: "#241a52", direction: /[؀-ۿ]/.test(nm) ? "rtl" : "ltr" }, gr);
+    tx.textContent = nm.length > 15 ? nm.slice(0, 14) + "…" : nm;
     gr.onclick = () => openDetails(s.i); gr.onkeydown = (e) => { if (e.key === "Enter") openDetails(s.i); };
   });
-  $$(".pk", g).forEach((p) => { p.style.cursor = "pointer"; p.onclick = () => openDetails(+p.dataset.i); });
+  $("#gapNum").textContent = Math.max(0, 100 - rec.pct) + "%"; $("#gapPill").hidden = false;
   if (!reduceMotion) { void svg.getBBox(); svg.classList.add("planksIn"); }
 }
 
-// ---------------------------------------------------------------- hero + dock
+// ---------------------------------------------------------------- stop 1 and 2: inputs
 const ICON = {
-  doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
-  brief: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>',
   info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
   star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
-  spark: '<svg class="spark" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1c.9 6.4 4.6 10.1 11 11-6.4.9-10.1 4.6-11 11-.9-6.4-4.6-10.1-11-11C7.4 11.1 11.1 7.4 12 1z"/></svg>',
-  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>',
-  arr: '<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg>',
+  up: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>',
+  arr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg>',
+  bolt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1c.9 6.4 4.6 10.1 11 11-6.4.9-10.1 4.6-11 11-.9-6.4-4.6-10.1-11-11C7.4 11.1 11.1 7.4 12 1z"/></svg>',
 };
-let dockState = "input";
-function setRing(pct) {
-  const fg = $("#ringFg"), C = 2 * Math.PI * 50;
-  fg.style.strokeDashoffset = pct == null ? C : C * (1 - pct / 100);
-  const n = $("#ringNum");
-  if (pct == null) { n.textContent = "–"; return; }
-  n.innerHTML = `<span>0</span><small>%</small>`; const sp = n.firstChild;
-  if (reduceMotion) { sp.textContent = pct; return; }
-  const t0 = performance.now(); const f = (now) => { const k = Math.min(1, (now - t0) / 1000), e = 1 - Math.pow(1 - k, 3); sp.textContent = Math.round(pct * e); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f);
+function renderJdOk() {
+  const v = $("#jd").value.trim(), n = v ? v.split(/\n/).filter((s) => s.trim()).length : 0, el = $("#jdOk");
+  el.textContent = n ? t().jdYes(n) : t().jdNo; el.classList.toggle("no", !n);
+  $("#sampleNote").hidden = !sampleUsed;
 }
-function weights(rows) { const w = (pred) => rows.filter(pred).reduce((a, r) => a + (r.importance === "required" ? 2 : 1), 0); const tot = w(() => true) || 1; return { have: w((r) => r.status === "have") / tot, part: w((r) => r.status === "partial") / tot, miss: w((r) => r.status === "missing" || r.status === "unverified") / tot }; }
-const mono = (n) => { const w = String(n).replace(/[^\p{L}\p{N} +#.]/gu, " ").split(/\s+/).filter(Boolean); return w.length > 1 ? (w[0][0] + w[1][0]).toUpperCase() : (w[0] || "?").slice(0, 2).replace(/^./, (c) => c.toUpperCase()); };
-const monoBg = { have: "linear-gradient(135deg,#8e74ff,#5a38d6)", partial: "linear-gradient(135deg,#c9bbff,#9b84ff)", missing: "linear-gradient(135deg,#ffbf6b,#f08a12)", unverified: "linear-gradient(135deg,#ffd29a,#f6a540)" };
-
-function renderHero(rec) {
-  const L = t();
-  if (!rec) { setRing(null); $("#fitP").textContent = L.fitIdle; $("#gapPill").hidden = true; drawBridge(null); return; }
-  const A = assess(rec);
-  setRing(rec.pct); $("#fitP").textContent = L.fitV[A.v];
-  $("#gapNum").textContent = Math.max(0, 100 - rec.pct) + "%"; $("#gapPill").hidden = false;
-  drawBridge(rec); placeTags();
-}
-function renderDock() {
-  const L = t(), c1 = $("#c1"), c2 = $("#c2"), c3 = $("#c3");
-  if (dockState === "result" && cur) {
-    const W = weights(cur.order), haveP = Math.round((W.have + W.part / 2) * 100), missP = 100 - haveP;
-    const C = 2 * Math.PI * 46;
-    c1.innerHTML = `<h3>${ICON.info}${esc(L.c1Res)}</h3><div class="gapBody"><div class="donut"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="46" stroke="rgba(107,76,230,.13)"/><circle cx="55" cy="55" r="46" stroke="url(#rg)" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - missP / 100)}" style="transition:stroke-dashoffset 1s"/></svg><b class="num">${missP}%</b></div>
-      <div class="legend"><div><i style="background:var(--vio)"></i>${esc(L.haveL)}<b class="num">${haveP}%</b></div><div><i style="background:var(--lil)"></i>${esc(L.missL)}<b class="num">${missP}%</b></div></div></div>`;
-    const req = cur.order.filter((r) => r.importance === "required"), pool = (req.length >= 4 ? req : cur.order).slice();
-    const rank = { missing: 0, unverified: 1, partial: 2, have: 3 };
-    const top = pool.sort((a, b) => rank[a.status] - rank[b.status]).slice(0, 4);
-    c2.innerHTML = `<h3>${ICON.star}${esc(L.c2Res)}<span class="x num">${cur.order.length}</span></h3><div class="tiles">${top.map((r) => `<button class="tile" data-i="${cur.order.indexOf(r)}" title="${esc(nameOf(r) + " · " + L[r.status])}"><i class="st" style="background:${r.status === "have" ? "var(--vio)" : r.status === "partial" ? "var(--lil)" : "var(--amb)"}"></i><span class="mono" style="background:${monoBg[r.status]}">${esc(mono(nameOf(r)))}</span><span>${esc(nameOf(r))}</span></button>`).join("")}</div>`;
-    $$(".tile", c2).forEach((b) => (b.onclick = () => openDetails(+b.dataset.i)));
-    const A = assess(cur);
-    c3.innerHTML = `${ICON.spark}<h3>${esc(L.c3Res)}</h3><p>${esc(L.vP[A.v])}</p><p class="err">${esc(cur.note === "limited" ? L.limited : "")}</p><button class="btnW" id="exploreBtn">${ICON.arr}${esc(L.explore)}</button><button class="linkW" id="againBtn">${esc(L.again)}</button>`;
-    $("#exploreBtn").onclick = () => (location.hash = "#/r/" + cur.id + "/more");
-    $("#againBtn").onclick = () => (location.hash = "#/new");
-    return;
-  }
-  // input (and running) state
-  const has = !!cvText;
-  c1.innerHTML = `<h3>${ICON.doc}${esc(L.c1In)}</h3>${has ? `<div class="file"><div class="fileTop"><span class="doc">${esc((cvState.ext || "txt").toUpperCase())}</span><div class="meta"><b>${esc(cvState.name || "—")}</b><span class="num">${esc(L.lines(cvText.split("\n").length, cvText.split(/\s+/).filter(Boolean).length))}</span></div><button class="mini" id="cvReplace">${esc(L.replace)}</button><button class="mini" id="cvRemove">${esc(L.remove)}</button></div><div class="preview">${esc(cvText)}</div></div>`
-    : `<label class="drop" id="cvDrop"><div><div class="ic">${ICON.up}</div><b>${esc(L.dropB)}</b><span>${esc(L.dropS)}</span></div></label>`}<p class="err" id="c1Err"></p>`;
-  const jdVal = $("#jd") ? $("#jd").value : (c2.dataset.jd || "");
-  c2.innerHTML = `<h3>${ICON.brief}${esc(L.c2In)}</h3><textarea id="jd" placeholder="${esc(L.jdPh)}"></textarea><div class="chips"><button class="chipBtn" id="sAr">${esc(L.sampleAr)}</button><button class="chipBtn" id="sEn">${esc(L.sampleEn)}</button></div>${sampleUsed ? `<span class="sampleNote">${esc(L.sampleNote)}</span>` : ""}`;
-  $("#jd").value = jdVal;
-  $("#sAr").onclick = () => loadSample("ar"); $("#sEn").onclick = () => loadSample("en");
-  if (has) { $("#cvReplace").onclick = () => $("#cvFile").click(); $("#cvRemove").onclick = () => { cvText = ""; Object.assign(cvState, { name: "", ext: "", size: 0, pages: 0 }); renderDock(); }; }
-  else {
+function renderCv() {
+  const L = t(), slot = $("#cvSlot");
+  if (cvText) {
+    slot.innerHTML = `<div class="file"><div class="fileTop"><span class="doc">${esc((cvState.ext || "txt").toUpperCase())}</span><div class="meta"><b>${esc(cvState.name || "—")}</b><span class="num">${esc(L.lines(cvText.split("\n").length, cvText.split(/\s+/).filter(Boolean).length))}</span></div><button class="mini" id="cvReplace">${esc(L.replace)}</button><button class="mini" id="cvRemove">${esc(L.remove)}</button></div><div class="preview">${esc(cvText)}</div></div>`;
+    $("#cvReplace").onclick = () => $("#cvFile").click();
+    $("#cvRemove").onclick = () => { cvText = ""; sampleUsed = false; Object.assign(cvState, { name: "", ext: "", size: 0, pages: 0 }); renderCv(); renderRun(); renderJdOk(); };
+  } else {
+    slot.innerHTML = `<label class="drop" id="cvDrop"><div><div class="ic">${ICON.up}</div><b>${esc(L.dropB)}</b><span>${esc(L.dropS)}</span></div></label>`;
     const d = $("#cvDrop"); d.onclick = (e) => { e.preventDefault(); $("#cvFile").click(); };
     d.addEventListener("dragover", (e) => { e.preventDefault(); d.classList.add("over"); });
     d.addEventListener("dragleave", () => d.classList.remove("over"));
     d.addEventListener("drop", (e) => { e.preventDefault(); d.classList.remove("over"); takeCv(e.dataTransfer.files[0]); });
   }
-  if (dockState === "running") { c3.innerHTML = `${ICON.spark}<h3>${esc(L.c3Run)}</h3><ol class="steps" id="steps"></ol>`; renderSteps(); }
-  else {
-    c3.innerHTML = `${ICON.spark}<h3>${esc(L.c3In)}</h3><p>${esc(L.c3InP)}</p><p class="err" id="err"></p><button class="btnW" id="runBtn">${ICON.arr}${esc(L.run)}</button>`;
-    $("#runBtn").onclick = run;
-  }
+  const ok = $("#cvOk"); ok.textContent = cvText ? L.cvYes : L.cvNo; ok.classList.toggle("no", !cvText);
 }
-function loadSample(k) { $("#jd").value = SAMPLES[k].jd; cvText = SAMPLES[k].cv; Object.assign(cvState, { name: "sara-alharbi-cv.pdf", ext: "pdf", size: 0, pages: 1 }); sampleUsed = true; renderDock(); }
+function loadSample(k) {
+  $("#jd").value = SAMPLES[k].jd; cvText = SAMPLES[k].cv;
+  Object.assign(cvState, { name: "sara-alharbi-cv.pdf", ext: "pdf", size: 0, pages: 1 }); sampleUsed = true;
+  renderJdOk(); renderCv(); renderRun();
+}
 
-// ---------------------------------------------------------------- progress
+// ---------------------------------------------------------------- stop 3: the bridge
 const ORDER = ["retrieve", "extract", "verify", "match", "score"];
+function renderRun() {
+  const L = t(), c = $("#runCard"), hasJ = !!$("#jd").value.trim(), hasC = !!cvText;
+  if (runState === "running") { c.innerHTML = `<h2>${esc(L.runningT)}</h2><ol class="stepsL" id="stepsL"></ol>`; renderSteps(); return; }
+  if (runState === "done" && cur) {
+    const A = assess(cur);
+    c.innerHTML = `<h2>${esc(L.doneT)}</h2><p>${esc(L.doneP(A.have.length + A.partial.length, A.gapRows.length))}</p><button class="go" id="seeRes"><span>${esc(L.seeRes)}</span>${ICON.arr.replace("<svg", '<svg style="transform:rotate(-90deg)"')}</button><p class="err">${esc(cur.note === "limited" ? L.limited : "")}</p>`;
+    $("#seeRes").onclick = () => goTo(4); return;
+  }
+  c.innerHTML = `<h2>${esc(L.runT)}</h2><p>${esc(L.runP)}</p><div class="req"><span class="${hasJ ? "y" : ""}">${esc(L.reqJd)}</span><span class="${hasC ? "y" : ""}">${esc(L.reqCv)}</span></div><button class="go" id="runBtn">${ICON.bolt}<span>${esc(L.run)}</span></button><p class="err" id="err"></p>`;
+  $("#runBtn").onclick = run;
+}
 function renderSteps() {
-  const el = $("#steps"); if (!el) return;
+  const el = $("#stepsL"); if (!el) return;
   el.innerHTML = ORDER.map((k, i) => {
     const s = stageInfo[k], state = !s ? "wait" : s.running ? "run" : s.skipped ? "skip" : "done";
     const prev = i === 0 || (stageInfo[ORDER[i - 1]] && !stageInfo[ORDER[i - 1]].running);
@@ -438,7 +503,6 @@ function renderSteps() {
   }).join("");
 }
 const onStep = (k, info) => { stageInfo[k] = info; renderSteps(); };
-
 async function analyze(jd, cv, useLLM) {
   const ex = await Fajwa.extract(jd, useLLM, onStep);
   const ev = await Fajwa.evidence(cv, ex.reqs, lang, useLLM, onStep);
@@ -447,10 +511,9 @@ async function analyze(jd, cv, useLLM) {
   return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ts: Date.now(), lang, mode: ex.mode === "offline" ? "offline" : Fajwa.LLM.mode(), title: (ex.lines.find(Boolean) || "—").slice(0, 90), cvName: cvState.name, pct, order, audit: ex.mode === "offline" ? null : ex.audit, jdLines: ex.lines, cvLines: ev.lines, exp: { req: reqYears(ex.lines), cv: cvYears(ev.lines) }, plan: null, note: "" };
 }
 async function run() {
-  const jd = ($("#jd") || {}).value ? $("#jd").value.trim() : "", cv = cvText.trim();
-  if (!jd || !cv) { $("#err").textContent = t().needBoth; return; }
-  $("#c2").dataset.jd = jd;
-  busy = true; stageInfo = {}; dockState = "running"; renderDock(); $("#jd").value = jd;
+  const jd = $("#jd").value.trim(), cv = cvText.trim();
+  if (!jd || !cv) { $("#err").textContent = t().needBoth; if (!jd) setTimeout(() => goTo(1), 900); else if (!cv) setTimeout(() => goTo(2), 900); return; }
+  busy = true; stageInfo = {}; runState = "running"; cur = null; renderRun(); drawBridge(null); renderResult();
   let rec = null, errMsg = "";
   try { rec = await analyze(jd, cv, true); }
   catch (e) {
@@ -458,16 +521,58 @@ async function run() {
     else errMsg = String(e.message || e);
   }
   busy = false;
-  if (!rec) { dockState = "input"; renderDock(); $("#err").textContent = errMsg; return; }
-  History.add(rec); cur = rec; location.hash = "#/r/" + rec.id;
+  if (!rec) { runState = "idle"; renderRun(); drawBridge(null); $("#err").textContent = errMsg; return; }
+  History.add(rec); cur = rec; runState = "done";
+  history.replaceState(null, "", "#/r/" + rec.id);
+  drawBridge(rec); renderRun(); renderResult();
+  setTimeout(() => { if (cur === rec && Math.round(scrollY / VH) === 3) goTo(4); }, 2400);
+}
+
+// ---------------------------------------------------------------- stop 4: the result
+function weights(rows) { const w = (pred) => rows.filter(pred).reduce((a, r) => a + (r.importance === "required" ? 2 : 1), 0); const tot = w(() => true) || 1; return { have: w((r) => r.status === "have") / tot, part: w((r) => r.status === "partial") / tot, miss: w((r) => r.status === "missing" || r.status === "unverified") / tot }; }
+const mono = (n) => { const w = String(n).replace(/[^\p{L}\p{N} +#.]/gu, " ").split(/\s+/).filter(Boolean); return w.length > 1 ? (w[0][0] + w[1][0]).toUpperCase() : (w[0] || "?").slice(0, 2).replace(/^./, (c) => c.toUpperCase()); };
+const monoBg = { have: "linear-gradient(135deg,#8e74ff,#5a38d6)", partial: "linear-gradient(135deg,#c9bbff,#9b84ff)", missing: "linear-gradient(135deg,#ffbf6b,#f08a12)", unverified: "linear-gradient(135deg,#ffd29a,#f6a540)" };
+function countUp(el, to) {
+  if (reduceMotion) { el.textContent = to; return; }
+  const t0 = performance.now(); const f = (now) => { const k = Math.min(1, (now - t0) / 1100); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f);
+}
+let shownId = null;
+function renderResult() {
+  const L = t(), slot = $("#resSlot");
+  if (!cur) {
+    slot.innerHTML = `<div class="emptyRes">${runState === "running" ? `<h2>${esc(L.runningT)}</h2>` : `<h2>${esc(L.emptyT)}</h2><p>${esc(L.emptyP2)}</p><button class="down" id="goJob"><span>${esc(L.goJob)}</span></button>`}</div>`;
+    const g = $("#goJob"); if (g) g.onclick = () => goTo(1); shownId = null; return;
+  }
+  const A = assess(cur), W = weights(cur.order), haveP = Math.round((W.have + W.part / 2) * 100), missP = 100 - haveP, C = 2 * Math.PI * 46, RC = 2 * Math.PI * 40;
+  const req = cur.order.filter((r) => r.importance === "required"), pool = (req.length >= 4 ? req : cur.order).slice(), rank = { missing: 0, unverified: 1, partial: 2, have: 3 };
+  const top = pool.sort((a, b) => rank[a.status] - rank[b.status]).slice(0, 4);
+  slot.innerHTML = `<div class="resTop"><div class="resTitle"><h2>${esc(L.resT)}</h2><p>${esc(cur.title)}</p></div>
+    <div class="scoreCard glass"><div class="ring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="40"/><circle class="fg" id="ringFg" cx="50" cy="50" r="40" stroke-dasharray="${RC}" stroke-dashoffset="${RC}"/></svg><b><span id="ringNum">0</span><small>%</small></b></div><div><h3>${esc(L.fitT)}</h3><p>${esc(L.fitV[A.v])}</p></div></div></div>
+    <div class="dock">
+      <div class="card glass"><h3>${ICON.info}${esc(L.c1Res)}</h3><div class="gapBody"><div class="donut"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="46" stroke="rgba(107,76,230,.13)"/><circle cx="55" cy="55" r="46" stroke="url(#rg)" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - missP / 100)}"/></svg><b class="num">${missP}%</b></div>
+        <div class="legend"><div><i style="background:var(--vio)"></i>${esc(L.haveL)}<b class="num">${haveP}%</b></div><div><i style="background:var(--amb)"></i>${esc(L.missL)}<b class="num">${missP}%</b></div></div></div></div>
+      <div class="card glass"><h3>${ICON.star}${esc(L.c2Res)}<span class="x num">${cur.order.length}</span></h3><div class="tiles">${top.map((r) => `<button class="tile" data-i="${cur.order.indexOf(r)}" title="${esc(nameOf(r) + " · " + L[r.status])}"><i class="st" style="background:${r.status === "have" ? "var(--vio)" : r.status === "partial" ? "var(--lil)" : "var(--amb)"}"></i><span class="mono" style="background:${monoBg[r.status]}">${esc(mono(nameOf(r)))}</span><span>${esc(nameOf(r))}</span></button>`).join("")}</div></div>
+      <div class="card cta"><h3>${esc(L.c3Res)}</h3><p>${esc(L.vP[A.v])}</p><button class="btnW" id="exploreBtn">${ICON.arr}${esc(L.explore)}</button><button class="linkW" id="againBtn">${esc(L.again)}</button></div>
+    </div>`;
+  $$(".tile", slot).forEach((b) => (b.onclick = () => openDetails(+b.dataset.i)));
+  $("#exploreBtn").onclick = () => (location.hash = "#/r/" + cur.id + "/more");
+  $("#againBtn").onclick = newAnalysis;
+  const fill = () => { $("#ringFg").style.strokeDashoffset = RC * (1 - cur.pct / 100); countUp($("#ringNum"), cur.pct); };
+  if (shownId === cur.id) { $("#ringFg").style.transition = "none"; $("#ringFg").style.strokeDashoffset = RC * (1 - cur.pct / 100); $("#ringNum").textContent = cur.pct; }
+  else { shownId = null; ringWait = fill; checkRing(); }
+}
+let ringWait = null;
+function checkRing() { if (ringWait && scrollY / VH > 3.5) { const f = ringWait; ringWait = null; shownId = cur && cur.id; requestAnimationFrame(f); } }
+function newAnalysis() {
+  cur = null; runState = "idle"; $("#jd").value = ""; cvText = ""; sampleUsed = false; Object.assign(cvState, { name: "", ext: "", size: 0, pages: 0 });
+  history.replaceState(null, "", "#/new"); renderJdOk(); renderCv(); renderRun(); drawBridge(null); renderResult(); goTo(1);
 }
 
 // ---------------------------------------------------------------- details sheet
-function pill(kind, txt) { return `<span class="pill ${kind}">${esc(txt)}</span>`; }
+function pill(kind, txt) { return `<span class="pl ${kind}">${esc(txt)}</span>`; }
 function renderDetails(rec) {
   const L = t(), A = assess(rec), rows = rec.order;
   const modeTxt = rec.mode === "claude" ? L.modeClaude : rec.mode === "proxy" ? L.modeProxy : rec.mode === "gemini" ? L.modeGemini : L.modeOff;
-  $("#sheetTitle").textContent = rec.title;
   $("#resMeta").textContent = [fmtDate(rec.ts), rec.cvName, modeTxt, rec.pct + "%"].filter(Boolean).join(" · ");
   $("#resErr").textContent = rec.note === "limited" ? L.limited : rec.mode === "offline" ? L.offNote : "";
   const col = (k, list) => `<div class="col" data-k="${k}"><h4>${esc(L[k])}<span class="num">${list.length}</span></h4><ul class="sk">${list.length ? list.map((r) => `<li data-i="${rows.indexOf(r)}" tabindex="0"><b>${esc(nameOf(r))}</b>${pill(r.importance === "required" ? "req" : "pref", L[r.importance])}</li>`).join("") : `<li class="none">${esc(L.noneHere)}</li>`}</ul></div>`;
@@ -477,7 +582,7 @@ function renderDetails(rec) {
   const reqTxt = req.n != null ? L.yrs(req.n) + (req.n ? "+" : "") : req.junior ? L.exJunior : L.exNone;
   const verdictTxt = req.n == null ? L.exNoReq : !cvY.found ? L.exNoCv : short ? L.exShort(Math.ceil(req.n - cvY.years)) : L.exOk;
   const quotes = [...(req.n != null ? [[L.exFrom, rec.jdLines[req.line]]] : []), ...cvY.lines.slice(0, 3).map((i) => [L.exFromCv, rec.cvLines[i]])];
-  $("#expBox").innerHTML = `<div class="expBars"><div><div class="lbl"><span>${esc(L.exReq)}</span><b class="num">${esc(reqTxt)}</b></div><div class="track"><i style="width:${req.n != null ? (req.n / maxY) * 100 : 0}%"></i></div></div><div><div class="lbl"><span>${esc(L.exYou)}</span><b class="num">${esc(cvY.found ? L.yrs(cvY.years) : L.exNone)}</b></div><div class="track you ${short ? "short" : ""}"><i style="width:${(cvY.years / maxY) * 100}%"></i></div></div></div><p class="note">${esc(verdictTxt)}</p>${quotes.length ? `<ul class="quoteList">${quotes.map(([s, q]) => `<li><span class="small">${esc(s)}</span><br>${esc(q)}</li>`).join("")}</ul>` : ""}<p class="small">${esc(L.exNote)}</p>`;
+  $("#expBox").innerHTML = `<div class="expBars"><div><div class="lbl"><span>${esc(L.exReq)}</span><b class="num">${esc(reqTxt)}</b></div><div class="track"><i style="width:${req.n != null ? (req.n / maxY) * 100 : 0}%"></i></div></div><div><div class="lbl"><span>${esc(L.exYou)}</span><b class="num">${esc(cvY.found ? L.yrs(cvY.years) : L.exNone)}</b></div><div class="track you ${short ? "short" : ""}"><i style="width:${(cvY.years / maxY) * 100}%"></i></div></div></div><p class="small" style="margin-top:10px">${esc(verdictTxt)}</p>${quotes.length ? `<ul class="quoteList">${quotes.map(([s, q]) => `<li><span class="small">${esc(s)}</span><br>${esc(q)}</li>`).join("")}</ul>` : ""}<p class="small" style="margin-top:8px">${esc(L.exNote)}</p>`;
   const gaps = A.gapRows.slice().sort((a, b) => (a.importance === b.importance ? 0 : a.importance === "required" ? -1 : 1));
   $("#missList").innerHTML = gaps.length ? gaps.map((r) => `<li><div><b>${esc(nameOf(r))}</b>&nbsp; ${pill(r.importance === "required" ? "req" : "pref", L[r.importance])}</div><q>${esc(r.how === "alias" ? r.quote : r.mention)}</q><span class="why">${esc(r.status === "unverified" ? L.whyUnv : r.importance === "required" ? L.whyReq : L.whyPref)}</span></li>`).join("") : `<li><span class="small">${esc(L.msNone)}</span></li>`;
   renderSuggestions(rec, A);
@@ -491,27 +596,10 @@ function renderDetails(rec) {
   $("#rows").innerHTML = rows.map((x, i) => `<tr data-i="${i}"><td><b>${esc(nameOf(x))}</b><small>${x.open ? esc(L.outside) : esc(x.cat)}</small></td><td>${pill(x.importance === "required" ? "req" : "pref", L[x.importance])}</td><td>${pill(x.status, L[x.status])}</td><td>${x.cvQuote ? `<q>${esc(x.cvQuote)}</q>` : "—"}${x.why ? `<small>${esc(x.why)}</small>` : ""}</td><td><q>${esc(x.how === "alias" ? x.quote : x.mention)}</q></td></tr>`).join("");
   $$("#rows tr").forEach((tr) => (tr.onclick = () => focusRow(+tr.dataset.i)));
   renderDocs(rec);
+  $$("#evBox mark").forEach((m) => (m.onclick = () => focusRow(+m.dataset.i)));
   $("#audit").textContent = rec.audit ? L.audit(rec.audit) : "";
   $("#planBtn").hidden = Fajwa.LLM.mode() === "offline" || !A.gapRows.length || !!rec.plan; $("#planBtn").textContent = L.plan; $("#planBtn").disabled = false;
   $("#delBtn").textContent = L.del; $("#delBtn").dataset.sure = "";
-}
-function renderDocs(rec) {
-  const jd = new Map(), cv = new Map();
-  rec.order.forEach((r, i) => {
-    (jd.get(r.line) || jd.set(r.line, []).get(r.line)).push({ q: r.how === "alias" ? r.aliasQ : r.mention, cls: r.status, idx: i });
-    if (r.cvLine != null) (cv.get(r.cvLine) || cv.set(r.cvLine, []).get(r.cvLine)).push({ q: r.cvQuote, cls: "ev", idx: i });
-  });
-  $("#docJd").innerHTML = rec.jdLines.map((l, n) => `<p id="jd-${n}">${markLine(l, jd.get(n) || [])}</p>`).join("");
-  $("#docCv").innerHTML = rec.cvLines.map((l, n) => `<p id="cv-${n}">${markLine(l, cv.get(n) || [])}</p>`).join("");
-  $$("#evBox mark").forEach((m) => (m.onclick = () => focusRow(+m.dataset.i)));
-}
-function markLine(text, spans) {
-  const lo = text.toLowerCase(), found = [];
-  for (const s of spans) { if (!s.q) continue; const i = lo.indexOf(String(s.q).toLowerCase()); if (i >= 0 && !found.some((f) => i < f.b && i + s.q.length > f.a)) found.push({ a: i, b: i + s.q.length, cls: s.cls, idx: s.idx }); }
-  found.sort((a, b) => a.a - b.a);
-  let out = "", p = 0;
-  for (const f of found) { out += esc(text.slice(p, f.a)) + `<mark class="${f.cls}" data-i="${f.idx}">${esc(text.slice(f.a, f.b))}</mark>`; p = f.b; }
-  return out + esc(text.slice(p));
 }
 function focusRow(i) {
   if (!cur) return; const r = cur.order[i]; if (!r) return;
@@ -530,7 +618,7 @@ async function runPlan() {
 }
 function renderHistory() {
   const H = History.all(), L = t(), box = $("#sHistory");
-  if (!H.length) { box.innerHTML = `<p class="sub">${esc(L.emptyP)}</p><button class="softBtn" id="hNew">${esc(L.newBtn)}</button>`; $("#hNew").onclick = () => (location.hash = "#/new"); return; }
+  if (!H.length) { box.innerHTML = `<p class="sub">${esc(L.emptyP)}</p><button class="softBtn" id="hNew">${esc(L.newBtn)}</button>`; $("#hNew").onclick = () => { location.hash = "#/new"; }; return; }
   const avg = Math.round(H.reduce((a, r) => a + r.pct, 0) / H.length), freq = new Map();
   H.forEach((r) => r.order.filter((x) => x.status === "missing" || x.status === "unverified").forEach((x) => { const k = nameOf(x); freq.set(k, (freq.get(k) || 0) + 1); }));
   const top = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 7), max = top[0] ? top[0][1] : 1;
@@ -540,38 +628,33 @@ function renderHistory() {
     <div class="sec"><h3>${esc(L.freqT)}</h3><p class="sub">${esc(L.freqP)}</p>${top.length ? `<ul class="freq">${top.map(([k, n]) => `<li><span>${esc(k)}</span><span class="num small">${n}</span><span class="fb"><i style="width:${(n / max) * 100}%"></i></span></li>`).join("")}</ul>` : `<p class="small">${esc(L.noGaps)}</p>`}</div>`;
 }
 
-// ---------------------------------------------------------------- routing
+// ---------------------------------------------------------------- routing: sheets sit over the journey
 function openSheet(which, title) {
   for (const id of ["sDetails", "sHistory", "sEval", "sHow"]) $("#" + id).hidden = id !== which;
-  $("#sheetTitle").textContent = title || ""; $("#sheet").hidden = false; document.body.style.overflow = "hidden";
-  $(".panel").scrollTop = 0;
+  $("#sheetTitle").textContent = title || ""; $("#sheet").hidden = false; document.documentElement.style.overflow = "hidden"; $(".sp").scrollTop = 0;
 }
-function closeSheet() { $("#sheet").hidden = true; document.body.style.overflow = ""; }
-function nav(key) { $$("nav.main a").forEach((a) => { if (a.dataset.r === key) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }); }
+function closeSheet() { $("#sheet").hidden = true; document.documentElement.style.overflow = ""; }
+let firstRoute = true;
 function route() {
-  const h = location.hash.replace(/^#\/?/, ""), L = t();
   if (busy) return;
-  const parts = h.split("/");
-  let sheet = null;
+  const h = location.hash.replace(/^#\/?/, ""), L = t(), parts = h.split("/");
+  let sheet = null, jump = null;
   if (parts[0] === "r") {
     const rec = History.get(parts[1]);
-    if (rec) { cur = rec; dockState = "result"; if (parts[2] === "more") sheet = "sDetails"; }
-    else { cur = null; dockState = "input"; }
-    nav("home");
-  } else if (h === "new") { cur = null; dockState = "input"; nav("home"); }
-  else if (h === "history") { sheet = "sHistory"; nav("history"); }
-  else if (h === "eval") { sheet = "sEval"; nav("eval"); }
-  else if (h === "how") { sheet = "sHow"; nav("how"); }
-  else { nav("home"); if (!cur) { const H = History.all(); if (H.length) { cur = H[0]; dockState = "result"; } } }
-  if (!sheet || !$("#sheet").hidden === false) { /* keep hero in sync */ }
-  renderHero(dockState === "result" ? cur : null); renderDock();
+    if (rec) { if (!cur || cur.id !== rec.id) { cur = rec; runState = "done"; drawBridge(cur); renderRun(); renderResult(); if (parts[2] !== "more") jump = 4; } if (parts[2] === "more") sheet = "sDetails"; else if (firstRoute) jump = 4; }
+  } else if (h === "new") { if (cur) { newAnalysis(); } else jump = firstRoute ? null : 1; }
+  else if (h === "history") sheet = "sHistory";
+  else if (h === "eval") sheet = "sEval";
+  else if (h === "how") sheet = "sHow";
+  firstRoute = false;
   if (sheet === "sDetails") { renderDetails(cur); openSheet("sDetails", cur.title); if (pendingFocus != null) { const i = pendingFocus; pendingFocus = null; setTimeout(() => focusRow(i), 250); } }
   else if (sheet === "sHistory") { renderHistory(); openSheet("sHistory", L.histT); }
   else if (sheet === "sEval") openSheet("sEval", L.evalT);
   else if (sheet === "sHow") openSheet("sHow", L.howT);
   else closeSheet();
+  if (jump != null) setTimeout(() => goTo(jump), 60);
 }
-function leaveSheet() { if (cur && dockState === "result") location.hash = "#/r/" + cur.id; else location.hash = "#/"; }
+function leaveSheet() { history.replaceState(null, "", cur ? "#/r/" + cur.id : "#/"); closeSheet(); }
 
 // ---------------------------------------------------------------- chrome
 function applyLang() {
@@ -579,28 +662,31 @@ function applyLang() {
   document.documentElement.lang = lang; document.documentElement.dir = L.dir;
   $$("[data-t]").forEach((el) => { const v = L[el.dataset.t]; if (typeof v === "string") el.textContent = v; });
   $("#langBtn").textContent = lang === "ar" ? "EN" : "عربي";
+  $("#jd").placeholder = L.jdPh;
   $("#taxNote").textContent = L.taxNote(SKILLS.length);
   $("#how").innerHTML = L.howSteps.map((s, i) => `<li><span class="n">${i + 1}</span><b>${esc(s[0])}</b><span>${esc(s[1])}</span></li>`).join("");
-  renderMode(); route(); placeTags();
+  $("#prog").innerHTML = [L.h1, L.nJob, L.nCv, L.nBridge, L.nRes].map((s, i) => `<a href="#s${i}" data-go="${i}"><i></i><span>${esc(i ? s : L.navHome)}</span></a>`).join("");
+  $$("#prog a").forEach((a) => (a.onclick = (e) => { e.preventDefault(); goTo(+a.dataset.go); }));
+  renderMode(); renderJdOk(); renderCv(); renderRun(); renderResult(); lastF = -1;
+  if (!$("#sheet").hidden && cur && !$("#sDetails").hidden) renderDetails(cur);
 }
-function renderMode() {
-  const m = Fajwa.LLM.mode(), L = t();
-  $("#mode").textContent = m === "claude" ? L.modeClaude : m === "proxy" ? L.modeProxy : m === "gemini" ? L.modeGemini : L.modeOff;
-  $("#mode").dataset.m = m; $("#keyBox").hidden = m === "claude" || m === "proxy";
-}
-function parallax() {
-  if (reduceMotion || matchMedia("(pointer: coarse)").matches) return;
-  const st = $("#stage"), sc = $("#scene");
-  st.addEventListener("pointermove", (e) => { const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; sc.style.transform = `translate(${(-x * 18).toFixed(1)}px, ${(-y * 10).toFixed(1)}px)`; });
-  st.addEventListener("pointerleave", () => (sc.style.transform = ""));
+function renderMode() { const m = Fajwa.LLM.mode(); $("#keyBox").hidden = m === "claude" || m === "proxy"; }
+function cursor() {
+  if (!matchMedia("(pointer:fine)").matches) return;
+  const ci = $("#ci"), co = $("#co"); let mx = -99, my = -99, ox = -99, oy = -99;
+  addEventListener("pointermove", (e) => { mx = e.clientX; my = e.clientY; ci.style.transform = `translate(${mx - 3}px,${my - 3}px)`; co.classList.toggle("hot", !!e.target.closest("a,button,label,textarea,input,.tile,.pk,.hang,summary,li[data-i],tr[data-i]")); });
+  const loop = () => { ox += (mx - ox) * 0.18; oy += (my - oy) * 0.18; co.style.transform = `translate(${ox}px,${oy}px) translate(-50%,-50%)`; requestAnimationFrame(loop); }; loop();
+  ci.style.marginLeft = ci.style.marginTop = "0"; ci.style.transform = "translate(-99px,-99px)";
 }
 
 async function boot() {
-  const [sk, ev, real] = await Promise.all([fetch("skills.json").then((r) => r.json()), fetch("eval.json").then((r) => r.json()), fetch("real_eval.json").then((r) => (r.ok ? r.json() : [])).catch(() => [])]);
-  SKILLS = sk; EVAL = ev.concat(real); Fajwa.init(sk);
-  Fajwa.LLM.proxy.url = (window.FAJWA_CONFIG && window.FAJWA_CONFIG.proxy) || "";
-  Fajwa.LLM.gemini.key = store.get("fajwa.key") || ""; Fajwa.LLM.gemini.model = store.get("fajwa.model") || "gemini-3.5-flash";
-  $("#key").value = Fajwa.LLM.gemini.key; $("#model").value = Fajwa.LLM.gemini.model;
+  sizeBox(); requestAnimationFrame(frame);
+  const hq = $("#hq"); hq.onload = () => hq.classList.add("on"); hq.src = VW > 1100 || devicePixelRatio > 1.5 ? "assets/hero-q.jpg" : "assets/hero.jpg";
+  addEventListener("resize", () => { sizeBox(); lastF = -1; });
+  addEventListener("scroll", checkRing, { passive: true });
+  document.addEventListener("click", (e) => { const a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); goTo(+a.dataset.go); } });
+  $("#jd").addEventListener("input", () => { sampleUsed = false; renderJdOk(); if (runState !== "running") renderRun(); });
+  $("#sAr").onclick = () => loadSample("ar"); $("#sEn").onclick = () => loadSample("en");
   $("#langBtn").onclick = () => { lang = lang === "ar" ? "en" : "ar"; store.set("fajwa.lang", lang); applyLang(); };
   $("#cvFile").onchange = () => takeCv($("#cvFile").files[0]);
   $("#planBtn").onclick = runPlan;
@@ -609,14 +695,17 @@ async function boot() {
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#sheet").hidden) leaveSheet(); });
   $("#saveKey").onclick = () => { Fajwa.LLM.gemini.key = $("#key").value.trim(); Fajwa.LLM.gemini.model = $("#model").value.trim() || "gemini-3.5-flash"; store.set("fajwa.key", Fajwa.LLM.gemini.key); store.set("fajwa.model", Fajwa.LLM.gemini.model); renderMode(); };
   $("#evBase").onclick = () => runEval(false); $("#evLLM").onclick = () => runEval(true);
-  $("#delBtn").onclick = () => { const b = $("#delBtn"); if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = t().delSure; return; } History.del(cur.id); cur = null; dockState = "input"; location.hash = "#/new"; };
+  $("#delBtn").onclick = () => { const b = $("#delBtn"); if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = t().delSure; return; } History.del(cur.id); closeSheet(); newAnalysis(); };
   addEventListener("hashchange", route);
-  new ResizeObserver(placeTags).observe($("#scene"));
-  parallax();
-  applyLang();
-  if (window.claude && typeof window.claude.use === "function") {
-    try { const s = await window.claude.use("sample"); if (s) { Fajwa.LLM.sample = s; renderMode(); } } catch {}
-  }
+  cursor(); ghostBridge(false);
+  // the page is usable right away; skills and evaluation sets load behind it
+  const [sk, ev, real] = await Promise.all([fetch("skills.json").then((r) => r.json()), fetch("eval.json").then((r) => r.json()), fetch("real_eval.json").then((r) => (r.ok ? r.json() : [])).catch(() => [])]);
+  SKILLS = sk; EVAL = ev.concat(real); Fajwa.init(sk);
+  Fajwa.LLM.proxy.url = (window.FAJWA_CONFIG && window.FAJWA_CONFIG.proxy) || "";
+  Fajwa.LLM.gemini.key = store.get("fajwa.key") || ""; Fajwa.LLM.gemini.model = store.get("fajwa.model") || "gemini-3.5-flash";
+  $("#key").value = Fajwa.LLM.gemini.key; $("#model").value = Fajwa.LLM.gemini.model;
+  applyLang(); route();
+  if (window.claude && typeof window.claude.use === "function") { try { const s = await window.claude.use("sample"); if (s) { Fajwa.LLM.sample = s; renderMode(); } } catch {} }
 }
 boot().catch((e) => { console.error(e); const el = $("#err"); if (el) el.textContent = String(e.message || e); });
 }

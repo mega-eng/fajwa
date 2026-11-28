@@ -295,7 +295,7 @@ Object.assign(T.en, {
   nextBtn: "Next", jdNo: "Nothing pasted yet", jdYes: (n) => `${n} lines read`, cvNo: "No resume yet", cvYes: "Resume ready",
   runT: "Build the bridge", runP: "Fajwa matches each requirement to proof in your resume. Every plank is one skill.", reqJd: "Job posting", reqCv: "Resume",
   runningT: "Building your bridge", doneT: "Your bridge is built", doneP: (h, m) => `${h} planks hold, ${m} are missing.`, seeRes: "See your result",
-  resT: "Here is your result", emptyT: "No result yet", emptyP2: "Start from the job island and cross the bridge.", goJob: "Go to the job",
+  resT: "Here is your result", buildT: "Placing the planks", buildP: "Each plank is one skill from the posting.", pkHave: "In your resume: plank holds", pkPart: "Weak proof: plank cracks", pkMiss: "Not in your resume: plank falls", lgHave: "Holds", lgPart: "Cracked", lgMiss: "Fell", replay: "Watch again", emptyT: "No result yet", emptyP2: "Start from the job island and cross the bridge.", goJob: "Go to the job",
 });
 Object.assign(T.ar, {
   h1: "اعبر الفجوة إلى وظيفتك القادمة", h1p: "الصق إعلان الوظيفة وأضف سيرتك، وشاهد الجسر بينهما يُبنى لوحًا لوحًا.", startBtn: "ابدأ الرحلة",
@@ -305,7 +305,7 @@ Object.assign(T.ar, {
   nextBtn: "التالي", jdNo: "لم تلصق شيئًا بعد", jdYes: (n) => `قُرئ ${n} سطرًا`, cvNo: "لا توجد سيرة بعد", cvYes: "السيرة جاهزة",
   runT: "ابنِ الجسر", runP: "تطابق فجوة كل متطلب مع دليل من سيرتك. كل لوح في الجسر مهارة واحدة.", reqJd: "الإعلان", reqCv: "السيرة",
   runningT: "نبني جسرك", doneT: "اكتمل جسرك", doneP: (h, m) => `${h} ألواح ثابتة، و${m} ناقصة.`, seeRes: "اعرض نتيجتك",
-  resT: "إليك نتيجتك", emptyT: "لا توجد نتيجة بعد", emptyP2: "ابدأ من جزيرة الوظيفة واعبر الجسر.", goJob: "اذهب إلى الوظيفة",
+  resT: "إليك نتيجتك", buildT: "نركّب الألواح", buildP: "كل لوح مهارة واحدة من الإعلان.", pkHave: "موجودة في سيرتك: اللوح ثابت", pkPart: "دليلها ضعيف: اللوح متشقق", pkMiss: "غير موجودة في سيرتك: اللوح سقط", lgHave: "ثابتة", lgPart: "متشققة", lgMiss: "سقطت", replay: "شاهد البناء مرة ثانية", emptyT: "لا توجد نتيجة بعد", emptyP2: "ابدأ من جزيرة الوظيفة واعبر الجسر.", goJob: "اذهب إلى الوظيفة",
 });
 
 // ---------------------------------------------------------------- resume state
@@ -344,6 +344,7 @@ const STOPS = {
   ],
 };
 const cam = { x: 0, y: 0, z: 1, ready: false };
+let follow = null;
 let VW = innerWidth, VH = innerHeight, BW = 0, BH = 0;
 function sizeBox() {
   VW = innerWidth; VH = innerHeight;
@@ -356,7 +357,9 @@ function target() {
   const list = VW / VH < 0.9 ? STOPS.tall : STOPS.wide;
   const f = Math.max(0, Math.min(list.length - 1, scrollY / VH)), i = Math.min(list.length - 2, Math.floor(f)), k = ease(f - i);
   const A = list[i], B = list[i + 1], mix = (a, b) => a + (b - a) * k;
-  const z = mix(A.z, B.z), px = mix(A.p[0], B.p[0]), py = mix(A.p[1], B.p[1]), ax = mix(A.at[0], B.at[0]), ay = mix(A.at[1], B.at[1]);
+  let z = mix(A.z, B.z), px = mix(A.p[0], B.p[0]), py = mix(A.p[1], B.p[1]);
+  if (follow && list === STOPS.tall && Math.abs(f - 3) < 0.5) { px = follow[0]; py = follow[1]; }
+  const ax = mix(A.at[0], B.at[0]), ay = mix(A.at[1], B.at[1]);
   let x = ax * VW - px * BW * z, y = ay * VH - py * BH * z;
   x = Math.min(0, Math.max(VW - BW * z, x)); y = Math.min(0, Math.max(VH - BH * z, y)); // never show an edge
   return { x, y, z, f };
@@ -413,37 +416,99 @@ function ghostBridge(running) {
   }
   $("#gapPill").hidden = true;
 }
-function drawBridge(rec) {
+// Each skill is one plank. Planks are placed one after another in posting order:
+// have → lands solid and glows; partial → lands with a crack; missing → lands, shakes, falls, leaves an outlined hole.
+const STEP = 0.34; // seconds between planks
+let buildTimers = [], building = null;
+const plankPoly = (a, b, dy, th) => { const top = [], bot = []; for (let k = 0; k <= 6; k++) { const [x, y] = bez(a + ((b - a) * k) / 6); top.push([x, y + dy - th / 2]); bot.push([x, y + dy + th / 2]); } return top.concat(bot.reverse()).map((q) => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" "); };
+function bridgeSegs(rec) {
+  const rows = rec.order, tot = rows.reduce((a, r) => a + (r.importance === "required" ? 1.25 : 1), 0) || 1, gapT = 0.007;
+  let u = 0.035;
+  return rows.map((r, i) => { const w = (0.93 * (r.importance === "required" ? 1.25 : 1)) / tot; const s = { r, i, a: u + gapT, b: u + w - gapT }; u += w; return s; });
+}
+const isMiss = (st) => st === "missing" || st === "unverified";
+function stopBuild() { buildTimers.forEach(clearTimeout); buildTimers = []; building = null; follow = null; }
+function drawBridge(rec, animate) {
+  stopBuild();
   if (!rec) { ghostBridge(runState === "running"); return; }
-  const g = $("#ovBridge"), hg = $("#ovHang"), svg = $("#ov"); g.textContent = ""; hg.textContent = ""; svg.classList.remove("planksIn");
-  const rows = rec.order, tot = rows.reduce((a, r) => a + (r.importance === "required" ? 1.25 : 1), 0) || 1;
-  const t0 = 0.035, span = 0.93, gapT = 0.006;
-  let u = t0;
-  const segs = rows.map((r, i) => { const w = (span * (r.importance === "required" ? 1.25 : 1)) / tot; const s = { r, i, a: u + gapT, b: u + w - gapT }; u += w; return s; });
-  segs.forEach((s, k) => {
-    const st = s.r.status, wrap = svgEl("g", { class: "pk", style: `animation-delay:${(0.2 + k * 0.08).toFixed(2)}s`, "data-i": s.i }, g);
-    if (st === "have") { svgEl("path", { d: deckPath(s.a, s.b, -6), stroke: "#b49dff", "stroke-width": 9, fill: "none", "stroke-linecap": "round", filter: "url(#glow)", opacity: 0.95 }, wrap); svgEl("path", { d: deckPath(s.a, s.b, -6), stroke: "#f1ecff", "stroke-width": 2.2, fill: "none", "stroke-linecap": "round", opacity: 0.9 }, wrap); }
-    else if (st === "partial") svgEl("path", { d: deckPath(s.a, s.b, -6), stroke: "#d9ceff", "stroke-width": 7, fill: "none", "stroke-linecap": "round", "stroke-dasharray": "6 5", filter: "url(#glow)", opacity: 0.9 }, wrap);
-    else { svgEl("path", { d: deckPath(s.a, s.b, -6), stroke: "#2a1d5c", "stroke-width": 11, fill: "none", opacity: 0.55 }, wrap); svgEl("path", { d: deckPath(s.a, s.b, -6), stroke: "#ffb04d", "stroke-width": 2, fill: "none", "stroke-dasharray": "4 4", filter: "url(#glow)" }, wrap); }
-    wrap.onclick = () => openDetails(s.i);
+  const g = $("#ovBridge"), hg = $("#ovHang"); g.textContent = ""; hg.textContent = "";
+  const segs = bridgeSegs(rec), anim = animate && !reduceMotion, L = t();
+  // empty slots first: a faint outline shows where every plank will go
+  segs.forEach((s) => { s.slot = svgEl("polygon", { points: plankPoly(s.a, s.b, -6, 13), fill: "rgba(255,255,255,.06)", stroke: "rgba(255,255,255,.4)", "stroke-width": 1.2, "stroke-dasharray": "3 4", "stroke-linejoin": "round" }, g); });
+  segs.forEach((s) => {
+    const st = s.r.status, nm = nameOf(s.r);
+    const wrap = svgEl("g", { class: "pk", "data-i": s.i, style: "transform-box:fill-box;transform-origin:50% 50%" }, g);
+    svgEl("title", {}, wrap).textContent = nm + " · " + L[st];
+    const pts = plankPoly(s.a, s.b, -6, 13);
+    if (st === "have") svgEl("polygon", { points: pts, fill: "url(#pkHave)", stroke: "#f1ecff", "stroke-width": 1.6, "stroke-linejoin": "round", filter: "url(#glow)" }, wrap);
+    else if (st === "partial") {
+      svgEl("polygon", { points: pts, fill: "url(#pkPart)", stroke: "#ffffff", "stroke-width": 1.4, "stroke-linejoin": "round", opacity: 0.95 }, wrap);
+      const [cx, cy] = bez((s.a + s.b) / 2); svgEl("polyline", { points: `${cx - 4},${cy - 12.5} ${cx + 2},${cy - 7} ${cx - 2},${cy - 4} ${cx + 3},${cy + 0.5}`, fill: "none", stroke: "#4b35a8", "stroke-width": 1.6, "stroke-linecap": "round" }, wrap);
+    } else svgEl("polygon", { points: pts, fill: "#ffb04d", stroke: "#fff3e0", "stroke-width": 1.4, "stroke-linejoin": "round" }, wrap);
+    s.el = wrap; wrap.onclick = () => openDetails(s.i);
+    if (isMiss(st)) { s.slot.setAttribute("stroke", "#ffb04d"); s.slot.setAttribute("stroke-width", 2.8); s.slot.setAttribute("fill", "rgba(255,176,77,.32)"); s.slot.setAttribute("stroke-dasharray", "5 3"); s.slot.setAttribute("filter", "url(#glow)"); s.slot.style.opacity = anim ? 0 : 1; s.slot.style.transition = "opacity .4s"; s.slot.style.cursor = "pointer"; s.slot.onclick = () => openDetails(s.i); }
+    if (anim) wrap.style.opacity = 0;
+    if (!anim && isMiss(st)) wrap.style.display = "none"; // already fallen
   });
-  // the most important missing skills hang under the deck; two lanes so labels never collide
-  const hang = segs.filter((s) => s.r.status === "missing" || s.r.status === "unverified").sort((a, b) => (a.r.importance === b.r.importance ? 0 : a.r.importance === "required" ? -1 : 1)).slice(0, 5).sort((a, b) => a.a - b.a);
+  // labels for the most important missing skills hang under their holes
+  const hang = segs.filter((s) => isMiss(s.r.status)).sort((a, b) => (a.r.importance === b.r.importance ? 0 : a.r.importance === "required" ? -1 : 1)).slice(0, 5).sort((a, b) => a.a - b.a);
   const lanes = [];
-  hang.forEach((s, k) => {
+  hang.forEach((s) => {
     const nm = nameOf(s.r), [x, y] = bez((s.a + s.b) / 2), w = Math.min(138, 32 + nm.length * 7.6), h = 42;
     let lane = 0; while (lanes[lane] != null && lanes[lane] > x - w / 2 - 10) lane++; if (lane > 1) return; lanes[lane] = x + w / 2;
     const drop = 54 + lane * 52;
-    const gr = svgEl("g", { class: "hang", style: `animation-delay:${(0.9 + k * 0.12).toFixed(2)}s`, tabindex: 0, role: "button", "aria-label": nm }, hg);
-    svgEl("line", { x1: x, y1: y - 2, x2: x, y2: y + drop, stroke: "rgba(255,255,255,.75)", "stroke-width": 1.4 }, gr);
-    svgEl("rect", { x: x - w / 2, y: y + drop, width: w, height: h, rx: 12, fill: "rgba(255,255,255,.9)", filter: "url(#soft)" }, gr);
+    const gr = svgEl("g", { class: "hang", tabindex: 0, role: "button", "aria-label": nm }, hg);
+    svgEl("line", { x1: x, y1: y + 1, x2: x, y2: y + drop, stroke: "rgba(255,255,255,.8)", "stroke-width": 1.4, "stroke-dasharray": "3 3" }, gr);
+    svgEl("rect", { x: x - w / 2, y: y + drop, width: w, height: h, rx: 12, fill: "rgba(255,255,255,.92)", filter: "url(#soft)" }, gr);
     svgEl("circle", { cx: x - w / 2 + 14, cy: y + drop + h / 2, r: 4, fill: s.r.importance === "required" ? "#f08a12" : "#f6b35f" }, gr);
     const tx = svgEl("text", { x: x + 9, y: y + drop + h / 2 + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: "#241a52", direction: /[؀-ۿ]/.test(nm) ? "rtl" : "ltr" }, gr);
     tx.textContent = nm.length > 15 ? nm.slice(0, 14) + "…" : nm;
     gr.onclick = () => openDetails(s.i); gr.onkeydown = (e) => { if (e.key === "Enter") openDetails(s.i); };
+    s.hang = gr; if (anim) gr.style.opacity = 0;
   });
-  $("#gapNum").textContent = Math.max(0, 100 - rec.pct) + "%"; $("#gapPill").hidden = false;
-  if (!reduceMotion) { void svg.getBBox(); svg.classList.add("planksIn"); }
+  $("#gapNum").textContent = Math.max(0, 100 - rec.pct) + "%";
+  if (!anim) { $("#gapPill").hidden = false; return; }
+  $("#gapPill").hidden = true;
+  // the build: one plank every STEP seconds, the card narrates it
+  building = { n: segs.length, k: 0, have: 0, part: 0, miss: 0, last: null };
+  const later = (ms, f) => buildTimers.push(setTimeout(f, ms));
+  segs.forEach((s, k) => {
+    const t0 = k * STEP * 1000;
+    later(t0, () => {
+      const [cx, cy] = bez((s.a + s.b) / 2); follow = [cx / IMG.w, cy / IMG.h];
+      s.el.style.opacity = 1;
+      s.el.animate([{ transform: "translateY(-80px)", opacity: 0 }, { transform: "translateY(5px)", opacity: 1, offset: 0.72 }, { transform: "translateY(0)", opacity: 1 }], { duration: 480, easing: "cubic-bezier(.3,.8,.4,1)" });
+    });
+    later(t0 + 480, () => {
+      const st = s.r.status;
+      building.k = k + 1; building.last = s.r;
+      if (st === "have") { building.have++; s.el.animate([{ filter: "brightness(1)" }, { filter: "brightness(1.8)" }, { filter: "brightness(1)" }], { duration: 420 }); }
+      else if (st === "partial") { building.part++; s.el.animate([{ transform: "rotate(0)" }, { transform: "rotate(-3deg)" }, { transform: "rotate(0)" }], { duration: 300 }); }
+      else {
+        building.miss++;
+        s.el.animate([{ transform: "rotate(0)" }, { transform: "rotate(-6deg)" }, { transform: "rotate(5deg)" }, { transform: "rotate(-3deg)" }, { transform: "rotate(0)" }], { duration: 320 });
+        later(320, () => {
+          const f = s.el.animate([{ transform: "translateY(0) rotate(0)", opacity: 1 }, { transform: "translateY(260px) rotate(34deg)", opacity: 0 }], { duration: 850, easing: "cubic-bezier(.5,0,.9,.6)", fill: "forwards" });
+          s.slot.style.opacity = 1;
+          f.onfinish = () => { s.el.style.display = "none"; if (s.hang) { s.hang.style.transition = "opacity .5s"; s.hang.style.opacity = 1; } };
+        });
+      }
+      renderTick();
+    });
+  });
+  const end = segs.length * STEP * 1000 + 1500;
+  later(end, () => { building = null; follow = null; $("#gapPill").hidden = false; runState = "done"; renderRun(); renderResult(); later(1800, () => { if (cur === rec && Math.round(scrollY / VH) === 3) goTo(4); }); });
+}
+function renderTick() {
+  const el = $("#tick"), L = t(); if (!el || !building) return;
+  const r = building.last, st = r ? r.status : null;
+  el.innerHTML = r ? `<span class="tk ${isMiss(st) ? "miss" : st}"></span><b>${esc(nameOf(r))}</b><em>${esc(st === "have" ? L.pkHave : st === "partial" ? L.pkPart : L.pkMiss)}</em><small class="num">${building.k} / ${building.n}</small>` : "";
+  $("#lgHave").textContent = building.have; $("#lgPart").textContent = building.part; $("#lgMiss").textContent = building.miss;
+  const bar = $("#tickBar"); if (bar) bar.style.width = (building.k / building.n) * 100 + "%";
+}
+function legendHtml(h, p, m) {
+  const L = t();
+  return `<div class="lg"><span><i class="tk have"></i>${esc(L.lgHave)} <b class="num" id="lgHave">${h}</b></span><span><i class="tk partial"></i>${esc(L.lgPart)} <b class="num" id="lgPart">${p}</b></span><span><i class="tk miss"></i>${esc(L.lgMiss)} <b class="num" id="lgMiss">${m}</b></span></div>`;
 }
 
 // ---------------------------------------------------------------- stop 1 and 2: inputs
@@ -485,10 +550,16 @@ const ORDER = ["retrieve", "extract", "verify", "match", "score"];
 function renderRun() {
   const L = t(), c = $("#runCard"), hasJ = !!$("#jd").value.trim(), hasC = !!cvText;
   if (runState === "running") { c.innerHTML = `<h2>${esc(L.runningT)}</h2><ol class="stepsL" id="stepsL"></ol>`; renderSteps(); return; }
+  if (runState === "building" && cur) {
+    c.innerHTML = `<h2>${esc(L.buildT)}</h2><p>${esc(L.buildP)}</p><div class="tick" id="tick"></div><div class="tickTrack"><i id="tickBar"></i></div>${legendHtml(0, 0, 0)}`;
+    renderTick(); return;
+  }
   if (runState === "done" && cur) {
     const A = assess(cur);
-    c.innerHTML = `<h2>${esc(L.doneT)}</h2><p>${esc(L.doneP(A.have.length + A.partial.length, A.gapRows.length))}</p><button class="go" id="seeRes"><span>${esc(L.seeRes)}</span>${ICON.arr.replace("<svg", '<svg style="transform:rotate(-90deg)"')}</button><p class="err">${esc(cur.note === "limited" ? L.limited : "")}</p>`;
-    $("#seeRes").onclick = () => goTo(4); return;
+    c.innerHTML = `<h2>${esc(L.doneT)}</h2>${legendHtml(A.have.length, A.partial.length, A.gapRows.length)}<div class="doneBtns"><button class="go" id="seeRes"><span>${esc(L.seeRes)}</span>${ICON.arr.replace("<svg", '<svg style="transform:rotate(-90deg)"')}</button><button class="replay" id="replay">${esc(L.replay)}</button></div><p class="err">${esc(cur.note === "limited" ? L.limited : "")}</p>`;
+    $("#seeRes").onclick = () => goTo(4);
+    $("#replay").onclick = () => { runState = "building"; renderRun(); drawBridge(cur, true); };
+    return;
   }
   c.innerHTML = `<h2>${esc(L.runT)}</h2><p>${esc(L.runP)}</p><div class="req"><span class="${hasJ ? "y" : ""}">${esc(L.reqJd)}</span><span class="${hasC ? "y" : ""}">${esc(L.reqCv)}</span></div><button class="go" id="runBtn">${ICON.bolt}<span>${esc(L.run)}</span></button><p class="err" id="err"></p>`;
   $("#runBtn").onclick = run;
@@ -522,10 +593,10 @@ async function run() {
   }
   busy = false;
   if (!rec) { runState = "idle"; renderRun(); drawBridge(null); $("#err").textContent = errMsg; return; }
-  History.add(rec); cur = rec; runState = "done";
+  History.add(rec); cur = rec; runState = reduceMotion ? "done" : "building";
   history.replaceState(null, "", "#/r/" + rec.id);
-  drawBridge(rec); renderRun(); renderResult();
-  setTimeout(() => { if (cur === rec && Math.round(scrollY / VH) === 3) goTo(4); }, 2400);
+  renderRun(); drawBridge(rec, true); renderResult();
+  if (reduceMotion) setTimeout(() => { if (cur === rec && Math.round(scrollY / VH) === 3) goTo(4); }, 2400);
 }
 
 // ---------------------------------------------------------------- stop 4: the result
@@ -564,7 +635,7 @@ function renderResult() {
 let ringWait = null;
 function checkRing() { if (ringWait && scrollY / VH > 3.5) { const f = ringWait; ringWait = null; shownId = cur && cur.id; requestAnimationFrame(f); } }
 function newAnalysis() {
-  cur = null; runState = "idle"; $("#jd").value = ""; cvText = ""; sampleUsed = false; Object.assign(cvState, { name: "", ext: "", size: 0, pages: 0 });
+  stopBuild(); cur = null; runState = "idle"; $("#jd").value = ""; cvText = ""; sampleUsed = false; Object.assign(cvState, { name: "", ext: "", size: 0, pages: 0 });
   history.replaceState(null, "", "#/new"); renderJdOk(); renderCv(); renderRun(); drawBridge(null); renderResult(); goTo(1);
 }
 
@@ -641,7 +712,7 @@ function route() {
   let sheet = null, jump = null;
   if (parts[0] === "r") {
     const rec = History.get(parts[1]);
-    if (rec) { if (!cur || cur.id !== rec.id) { cur = rec; runState = "done"; drawBridge(cur); renderRun(); renderResult(); if (parts[2] !== "more") jump = 4; } if (parts[2] === "more") sheet = "sDetails"; else if (firstRoute) jump = 4; }
+    if (rec) { if (!cur || cur.id !== rec.id) { stopBuild(); cur = rec; runState = "done"; drawBridge(cur); renderRun(); renderResult(); if (parts[2] !== "more") jump = 4; } if (parts[2] === "more") sheet = "sDetails"; else if (firstRoute) jump = 4; }
   } else if (h === "new") { if (cur) { newAnalysis(); } else jump = firstRoute ? null : 1; }
   else if (h === "history") sheet = "sHistory";
   else if (h === "eval") sheet = "sEval";
@@ -685,7 +756,7 @@ async function boot() {
   addEventListener("resize", () => { sizeBox(); lastF = -1; });
   addEventListener("scroll", checkRing, { passive: true });
   document.addEventListener("click", (e) => { const a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); goTo(+a.dataset.go); } });
-  $("#jd").addEventListener("input", () => { sampleUsed = false; renderJdOk(); if (runState !== "running") renderRun(); });
+  $("#jd").addEventListener("input", () => { sampleUsed = false; renderJdOk(); if (runState !== "running" && runState !== "building") renderRun(); });
   $("#sAr").onclick = () => loadSample("ar"); $("#sEn").onclick = () => loadSample("en");
   $("#langBtn").onclick = () => { lang = lang === "ar" ? "en" : "ar"; store.set("fajwa.lang", lang); applyLang(); };
   $("#cvFile").onchange = () => takeCv($("#cvFile").files[0]);

@@ -37,6 +37,9 @@
     },
   };
 
+  // Models sometimes drop the wrapper object and return the bare list; accept either shape.
+  const listOf = (out, key) => (Array.isArray(out) ? out : Array.isArray(out?.[key]) ? out[key] : Object.values(out || {}).find(Array.isArray) || []);
+
   let SK = [], BYID = {}, M = [], IX = null;
   function init(skills) {
     SK = skills; BYID = Object.fromEntries(skills.map((s) => [s.id, s]));
@@ -72,10 +75,10 @@
       "POSTING:",
       num(lines),
     ].join("\n");
-    const out = await LLM.json(prompt);
-    onStep("extract", { n: (out?.skills || []).length }); onStep("verify", { running: true });
+    const skills = listOf(await LLM.json(prompt), "skills");
+    onStep("extract", { n: skills.length }); onStep("verify", { running: true });
     const reqs = [], seen = new Set();
-    for (const s of out?.skills || []) {
+    for (const s of skills) {
       const li = Number(s.line) - 1;
       if (!(li >= 0 && li < lines.length) || !C.grounded(s.mention, lines[li])) { audit.rejectedQuotes.push(s.mention || s.name); continue; }
       let id = s.skill_id && BYID[s.skill_id] ? s.skill_id : null, how = "llm";
@@ -122,7 +125,7 @@
       num(lines),
     ].join("\n");
     const out = await LLM.json(prompt);
-    const by = Object.fromEntries((out?.results || []).map((x) => [x.skill_id, x]));
+    const by = Object.fromEntries(listOf(out, "results").map((x) => [x.skill_id, x]));
     const rows = pre.map((r) => {
       const x = by[r.skill_id];
       if (!x) return { ...r, status: "missing", cvLine: null, cvQuote: "", why: "", how: "llm" };
@@ -146,7 +149,7 @@
       "Return JSON only: {\"plan\":[{\"skill_id\":string,\"project\":string,\"days\":number}]}. project: at most 22 words, in " + (lang === "ar" ? "Arabic" : "English") + ".",
       "SKILLS:", gaps.map((g) => g.skill_id + " = " + BYID[g.skill_id].name).join("\n"),
     ].join("\n"));
-    return (out?.plan || []).filter((p) => BYID[p.skill_id]);
+    return listOf(out, "plan").filter((p) => BYID[p.skill_id]);
   }
 
   // ---------- Evaluation over the labeled set ----------

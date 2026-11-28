@@ -1,0 +1,1474 @@
+[
+{
+"id": "python",
+"name": "Python",
+"cat": "Programming",
+"aliases": [
+"python3",
+"py",
+"بايثون",
+"بايثن"
+]
+},
+{
+"id": "java",
+"name": "Java",
+"cat": "Programming",
+"aliases": [
+"جافا"
+]
+},
+{
+"id": "javascript",
+"name": "JavaScript",
+"cat": "Programming",
+"aliases": [
+"js",
+"ecmascript",
+"جافاسكربت",
+"جافا سكربت"
+]
+},
+{
+"id": "typescript",
+"name": "TypeScript",
+"cat": "Programming",
+"aliases": [
+"ts",
+"تايب سكربت"
+]
+},
+{
+"id": "c",
+"name": "C",
+"cat": "Programming",
+"aliases": [
+"c language",
+"لغة سي"
+]
+},
+{
+"id": "cpp",
+"name": "C++",
+"cat": "Programming",
+"aliases": [
+"cpp",
+"c plus plus",
+"سي بلس بلس"
+]
+},
+{
+"id": "csharp",
+"name": "C#",
+"cat": "Programming",
+"aliases": [
+"c sharp",
+"csharp",
+"سي شارب"
+]
+},
+{
+"id": "go",
+"name": "Go",
+"cat": "Programming",
+"aliases": [
+"golang"
+]
+},
+{
+"id": "rust",
+"name": "Rust",
+"cat": "Programming",
+"aliases": []
+},
+{
+"id": "kotlin",
+"name": "Kotlin",
+"cat": "Programming",
+"aliases": [
+"كوتلن"
+]
+},
+{
+"id": "swift",
+"name": "Swift",
+"cat": "Programming",
+"aliases": [
+"سويفت"
+]
+},
+{
+"id": "php",
+"name": "PHP",
+"cat": "Programming",
+"aliases": []
+},
+{
+"id": "ruby",
+"name": "Ruby",
+"cat": "Programming",
+"aliases": []
+},
+{
+"id": "r",
+"name": "R",
+"cat": "Programming",
+"aliases": [
+"r language",
+"r programming",
+"لغة ار"
+]
+},
+{
+"id": "matlab",
+"name": "MATLAB",
+"cat": "Programming",
+"aliases": [
+"ماتلاب"
+]
+},
+{
+"id": "scala",
+"name": "Scala",
+"cat": "Programming",
+"aliases": []
+},
+{
+"id": "bash",
+"name": "Bash / Shell scripting",
+"cat": "Programming",
+"aliases": [
+"shell",
+"shell scripting",
+"bash scripting",
+"سكربتات الشل"
+]
+},
+{
+"id": "sql",
+"name": "SQL",
+"cat": "Data",
+"aliases": [
+"structured query language",
+"استعلامات sql",
+"قواعد البيانات sql"
+]
+},
+{
+"id": "html",
+"name": "HTML",
+"cat": "Web",
+"aliases": [
+"html5"
+]
+},
+{
+"id": "css",
+"name": "CSS",
+"cat": "Web",
+"aliases": [
+"css3",
+"tailwind css"
+]
+},
+{
+"id": "react",
+"name": "React",
+"cat": "Web",
+"aliases": [
+"reactjs",
+"react.js",
+"رياكت"
+]
+},
+{
+"id": "nextjs",
+"name": "Next.js",
+"cat": "Web",
+"aliases": [
+"nextjs",
+"next js"
+]
+},
+{
+"id": "angular",
+"name": "Angular",
+"cat": "Web",
+"aliases": [
+"angularjs"
+]
+},
+{
+"id": "vue",
+"name": "Vue.js",
+"cat": "Web",
+"aliases": [
+"vue",
+"vuejs"
+]
+},
+{
+"id": "nodejs",
+"name": "Node.js",
+"cat": "Web",
+"aliases": [
+"node",
+"nodejs",
+"نود"
+]
+},
+{
+"id": "express",
+"name": "Express.js",
+"cat": "Web",
+"aliases": [
+"express",
+"expressjs"
+]
+},
+{
+"id": "django",
+"name": "Django",
+"cat": "Web",
+"aliases": [
+"جانغو"
+]
+},
+{
+"id": "flask",
+"name": "Flask",
+"cat": "Web",
+"aliases": [
+"فلاسك"
+]
+},
+{
+"id": "fastapi",
+"name": "FastAPI",
+"cat": "Web",
+"aliases": [
+"fast api"
+]
+},
+{
+"id": "spring",
+"name": "Spring Boot",
+"cat": "Web",
+"aliases": [
+"spring",
+"springboot"
+]
+},
+{
+"id": "dotnet",
+"name": ".NET",
+"cat": "Web",
+"aliases": [
+"dotnet",
+"asp.net",
+"dot net"
+]
+},
+{
+"id": "rest",
+"name": "REST APIs",
+"cat": "Web",
+"aliases": [
+"rest",
+"restful",
+"restful apis",
+"rest api",
+"api development",
+"واجهات برمجة التطبيقات",
+"واجهات api"
+]
+},
+{
+"id": "graphql",
+"name": "GraphQL",
+"cat": "Web",
+"aliases": []
+},
+{
+"id": "websockets",
+"name": "WebSockets",
+"cat": "Web",
+"aliases": [
+"websocket"
+]
+},
+{
+"id": "microservices",
+"name": "Microservices",
+"cat": "Architecture",
+"aliases": [
+"micro services",
+"الخدمات المصغرة"
+]
+},
+{
+"id": "systemdesign",
+"name": "System design",
+"cat": "Architecture",
+"aliases": [
+"software architecture",
+"تصميم الأنظمة",
+"هندسة البرمجيات"
+]
+},
+{
+"id": "oop",
+"name": "Object-oriented programming",
+"cat": "Programming",
+"aliases": [
+"oop",
+"object oriented",
+"البرمجة الكائنية"
+]
+},
+{
+"id": "dsa",
+"name": "Data structures & algorithms",
+"cat": "Programming",
+"aliases": [
+"data structures",
+"algorithms",
+"هياكل البيانات",
+"الخوارزميات"
+]
+},
+{
+"id": "git",
+"name": "Git",
+"cat": "Tools",
+"aliases": [
+"version control",
+"source control",
+"التحكم بالإصدارات",
+"جيت"
+]
+},
+{
+"id": "github",
+"name": "GitHub",
+"cat": "Tools",
+"aliases": [
+"جيت هب"
+]
+},
+{
+"id": "gitlab",
+"name": "GitLab",
+"cat": "Tools",
+"aliases": []
+},
+{
+"id": "linux",
+"name": "Linux",
+"cat": "Systems",
+"aliases": [
+"unix",
+"ubuntu",
+"centos",
+"red hat",
+"لينكس"
+]
+},
+{
+"id": "windowsserver",
+"name": "Windows Server",
+"cat": "Systems",
+"aliases": []
+},
+{
+"id": "docker",
+"name": "Docker",
+"cat": "DevOps",
+"aliases": [
+"containers",
+"containerization",
+"حاويات",
+"دوكر"
+]
+},
+{
+"id": "kubernetes",
+"name": "Kubernetes",
+"cat": "DevOps",
+"aliases": [
+"k8s",
+"كوبرنيتس"
+]
+},
+{
+"id": "cicd",
+"name": "CI/CD",
+"cat": "DevOps",
+"aliases": [
+"ci cd",
+"continuous integration",
+"continuous delivery",
+"github actions",
+"jenkins",
+"التكامل المستمر"
+]
+},
+{
+"id": "terraform",
+"name": "Terraform",
+"cat": "DevOps",
+"aliases": [
+"infrastructure as code",
+"iac"
+]
+},
+{
+"id": "ansible",
+"name": "Ansible",
+"cat": "DevOps",
+"aliases": []
+},
+{
+"id": "aws",
+"name": "AWS",
+"cat": "Cloud",
+"aliases": [
+"amazon web services",
+"ec2",
+"s3",
+"lambda",
+"sagemaker",
+"امازون ويب سيرفسز"
+]
+},
+{
+"id": "azure",
+"name": "Microsoft Azure",
+"cat": "Cloud",
+"aliases": [
+"azure",
+"ازور"
+]
+},
+{
+"id": "gcp",
+"name": "Google Cloud",
+"cat": "Cloud",
+"aliases": [
+"gcp",
+"google cloud platform",
+"vertex ai",
+"bigquery"
+]
+},
+{
+"id": "huaweicloud",
+"name": "Huawei Cloud",
+"cat": "Cloud",
+"aliases": []
+},
+{
+"id": "cloud",
+"name": "Cloud computing",
+"cat": "Cloud",
+"aliases": [
+"cloud",
+"الحوسبة السحابية",
+"السحابة"
+]
+},
+{
+"id": "serverless",
+"name": "Serverless",
+"cat": "Cloud",
+"aliases": []
+},
+{
+"id": "postgres",
+"name": "PostgreSQL",
+"cat": "Data",
+"aliases": [
+"postgres",
+"postgresql"
+]
+},
+{
+"id": "mysql",
+"name": "MySQL",
+"cat": "Data",
+"aliases": []
+},
+{
+"id": "sqlserver",
+"name": "SQL Server",
+"cat": "Data",
+"aliases": [
+"mssql",
+"microsoft sql server"
+]
+},
+{
+"id": "oracle",
+"name": "Oracle Database",
+"cat": "Data",
+"aliases": [
+"oracle db"
+]
+},
+{
+"id": "mongodb",
+"name": "MongoDB",
+"cat": "Data",
+"aliases": [
+"mongo"
+]
+},
+{
+"id": "redis",
+"name": "Redis",
+"cat": "Data",
+"aliases": []
+},
+{
+"id": "sqlite",
+"name": "SQLite",
+"cat": "Data",
+"aliases": []
+},
+{
+"id": "elasticsearch",
+"name": "Elasticsearch",
+"cat": "Data",
+"aliases": [
+"elastic",
+"elk"
+]
+},
+{
+"id": "vectordb",
+"name": "Vector databases",
+"cat": "AI",
+"aliases": [
+"vector database",
+"vector store",
+"pinecone",
+"weaviate",
+"qdrant",
+"chroma",
+"chromadb",
+"milvus",
+"faiss",
+"pgvector",
+"قواعد بيانات المتجهات"
+]
+},
+{
+"id": "spark",
+"name": "Apache Spark",
+"cat": "Data",
+"aliases": [
+"spark",
+"pyspark"
+]
+},
+{
+"id": "hadoop",
+"name": "Hadoop",
+"cat": "Data",
+"aliases": []
+},
+{
+"id": "kafka",
+"name": "Apache Kafka",
+"cat": "Data",
+"aliases": [
+"kafka"
+]
+},
+{
+"id": "airflow",
+"name": "Apache Airflow",
+"cat": "Data",
+"aliases": [
+"airflow"
+]
+},
+{
+"id": "etl",
+"name": "ETL / data pipelines",
+"cat": "Data",
+"aliases": [
+"etl",
+"elt",
+"data pipeline",
+"data pipelines",
+"data engineering",
+"هندسة البيانات",
+"خطوط البيانات"
+]
+},
+{
+"id": "datawarehouse",
+"name": "Data warehousing",
+"cat": "Data",
+"aliases": [
+"data warehouse",
+"snowflake",
+"redshift",
+"مستودعات البيانات"
+]
+},
+{
+"id": "pandas",
+"name": "pandas",
+"cat": "Data",
+"aliases": [
+"بانداز"
+]
+},
+{
+"id": "numpy",
+"name": "NumPy",
+"cat": "Data",
+"aliases": [
+"نمباي"
+]
+},
+{
+"id": "dataanalysis",
+"name": "Data analysis",
+"cat": "Data",
+"aliases": [
+"data analytics",
+"analytics",
+"تحليل البيانات"
+]
+},
+{
+"id": "datacleaning",
+"name": "Data cleaning & preprocessing",
+"cat": "Data",
+"aliases": [
+"data cleaning",
+"data preprocessing",
+"preprocessing",
+"data wrangling",
+"تنظيف البيانات",
+"معالجة البيانات"
+]
+},
+{
+"id": "datacollection",
+"name": "Data collection",
+"cat": "Data",
+"aliases": [
+"web scraping",
+"scraping",
+"data labeling",
+"data annotation",
+"جمع البيانات",
+"توسيم البيانات"
+]
+},
+{
+"id": "dataviz",
+"name": "Data visualization",
+"cat": "Data",
+"aliases": [
+"visualization",
+"matplotlib",
+"seaborn",
+"plotly",
+"تصوير البيانات",
+"عرض البيانات"
+]
+},
+{
+"id": "powerbi",
+"name": "Power BI",
+"cat": "Data",
+"aliases": [
+"powerbi",
+"باور بي اي"
+]
+},
+{
+"id": "tableau",
+"name": "Tableau",
+"cat": "Data",
+"aliases": []
+},
+{
+"id": "excel",
+"name": "Microsoft Excel",
+"cat": "Data",
+"aliases": [
+"excel",
+"spreadsheets",
+"اكسل",
+"إكسل"
+]
+},
+{
+"id": "statistics",
+"name": "Statistics",
+"cat": "Data",
+"aliases": [
+"statistical analysis",
+"probability",
+"hypothesis testing",
+"a/b testing",
+"الإحصاء",
+"الاحصاء"
+]
+},
+{
+"id": "ml",
+"name": "Machine learning",
+"cat": "AI",
+"aliases": [
+"machine learning",
+"ml",
+"تعلم الآلة",
+"تعلم الاله",
+"التعلم الآلي",
+"التعلم الالي"
+]
+},
+{
+"id": "dl",
+"name": "Deep learning",
+"cat": "AI",
+"aliases": [
+"deep learning",
+"neural networks",
+"التعلم العميق",
+"الشبكات العصبية"
+]
+},
+{
+"id": "supervised",
+"name": "Supervised learning",
+"cat": "AI",
+"aliases": [
+"classification",
+"regression",
+"التصنيف",
+"الانحدار"
+]
+},
+{
+"id": "unsupervised",
+"name": "Unsupervised learning",
+"cat": "AI",
+"aliases": [
+"clustering",
+"k-means",
+"dimensionality reduction",
+"pca",
+"التجميع"
+]
+},
+{
+"id": "featureeng",
+"name": "Feature engineering",
+"cat": "AI",
+"aliases": [
+"feature extraction",
+"feature selection",
+"هندسة الخصائص",
+"هندسة الميزات"
+]
+},
+{
+"id": "modeleval",
+"name": "Model evaluation",
+"cat": "AI",
+"aliases": [
+"evaluation metrics",
+"cross-validation",
+"cross validation",
+"model validation",
+"تقييم النماذج"
+]
+},
+{
+"id": "ensembles",
+"name": "Gradient boosting & ensembles",
+"cat": "AI",
+"aliases": [
+"xgboost",
+"lightgbm",
+"catboost",
+"gradient boosting",
+"random forest",
+"ensemble",
+"ensemble learning"
+]
+},
+{
+"id": "sklearn",
+"name": "scikit-learn",
+"cat": "AI",
+"aliases": [
+"sklearn",
+"scikit learn",
+"سايكت ليرن"
+]
+},
+{
+"id": "pytorch",
+"name": "PyTorch",
+"cat": "AI",
+"aliases": [
+"torch",
+"باي تورش"
+]
+},
+{
+"id": "tensorflow",
+"name": "TensorFlow",
+"cat": "AI",
+"aliases": [
+"tf",
+"keras",
+"تنسرفلو",
+"تنسر فلو"
+]
+},
+{
+"id": "jax",
+"name": "JAX",
+"cat": "AI",
+"aliases": []
+},
+{
+"id": "huggingface",
+"name": "Hugging Face",
+"cat": "AI",
+"aliases": [
+"hugging face",
+"huggingface",
+"transformers library",
+"هاقنق فيس"
+]
+},
+{
+"id": "cv",
+"name": "Computer vision",
+"cat": "AI",
+"aliases": [
+"computer vision",
+"image processing",
+"image classification",
+"object detection",
+"segmentation",
+"الرؤية الحاسوبية",
+"معالجة الصور"
+]
+},
+{
+"id": "opencv",
+"name": "OpenCV",
+"cat": "AI",
+"aliases": [
+"open cv"
+]
+},
+{
+"id": "yolo",
+"name": "YOLO",
+"cat": "AI",
+"aliases": [
+"yolov8",
+"yolov5",
+"ultralytics"
+]
+},
+{
+"id": "nlp",
+"name": "Natural language processing",
+"cat": "AI",
+"aliases": [
+"nlp",
+"natural language processing",
+"text classification",
+"named entity recognition",
+"ner",
+"معالجة اللغات الطبيعية",
+"معالجة اللغة الطبيعية"
+]
+},
+{
+"id": "arabicnlp",
+"name": "Arabic NLP",
+"cat": "AI",
+"aliases": [
+"arabic nlp",
+"arabic language processing",
+"arabic dialects",
+"معالجة اللغة العربية",
+"اللهجات العربية"
+]
+},
+{
+"id": "speech",
+"name": "Speech recognition",
+"cat": "AI",
+"aliases": [
+"asr",
+"speech to text",
+"whisper",
+"التعرف على الكلام",
+"تحويل الصوت لنص"
+]
+},
+{
+"id": "transformers",
+"name": "Transformer models",
+"cat": "AI",
+"aliases": [
+"transformer",
+"transformers",
+"bert",
+"vit",
+"attention",
+"المحولات"
+]
+},
+{
+"id": "llm",
+"name": "Large language models",
+"cat": "AI",
+"aliases": [
+"llm",
+"llms",
+"large language model",
+"large language models",
+"gpt",
+"llama",
+"gemini",
+"claude",
+"النماذج اللغوية الكبيرة",
+"نماذج اللغة الكبيرة"
+]
+},
+{
+"id": "genai",
+"name": "Generative AI",
+"cat": "AI",
+"aliases": [
+"generative ai",
+"gen ai",
+"genai",
+"الذكاء الاصطناعي التوليدي"
+]
+},
+{
+"id": "prompteng",
+"name": "Prompt engineering",
+"cat": "AI",
+"aliases": [
+"prompt engineering",
+"prompting",
+"هندسة الأوامر",
+"هندسة البرومبت"
+]
+},
+{
+"id": "rag",
+"name": "Retrieval-augmented generation",
+"cat": "AI",
+"aliases": [
+"rag",
+"retrieval augmented generation",
+"retrieval-augmented generation",
+"التوليد المعزز بالاسترجاع"
+]
+},
+{
+"id": "embeddings",
+"name": "Embeddings & semantic search",
+"cat": "AI",
+"aliases": [
+"embeddings",
+"semantic search",
+"vector search",
+"dense retrieval",
+"البحث الدلالي",
+"التضمينات"
+]
+},
+{
+"id": "ir",
+"name": "Information retrieval",
+"cat": "AI",
+"aliases": [
+"information retrieval",
+"bm25",
+"search ranking",
+"reranking",
+"الاسترجاع",
+"استرجاع المعلومات"
+]
+},
+{
+"id": "finetuning",
+"name": "LLM fine-tuning",
+"cat": "AI",
+"aliases": [
+"fine-tuning",
+"fine tuning",
+"finetuning",
+"lora",
+"qlora",
+"peft",
+"rlhf",
+"ضبط النماذج"
+]
+},
+{
+"id": "agents",
+"name": "AI agents & tool use",
+"cat": "AI",
+"aliases": [
+"ai agents",
+"agents",
+"agentic",
+"tool use",
+"function calling",
+"langgraph",
+"الوكلاء الأذكياء"
+]
+},
+{
+"id": "langchain",
+"name": "LangChain",
+"cat": "AI",
+"aliases": [
+"langchain",
+"llamaindex",
+"llama index"
+]
+},
+{
+"id": "llmeval",
+"name": "LLM evaluation",
+"cat": "AI",
+"aliases": [
+"llm evaluation",
+"hallucination",
+"guardrails",
+"ragas",
+"تقييم النماذج اللغوية"
+]
+},
+{
+"id": "mlops",
+"name": "MLOps",
+"cat": "AI",
+"aliases": [
+"mlops",
+"ml ops",
+"model deployment",
+"model serving",
+"model monitoring",
+"نشر النماذج"
+]
+},
+{
+"id": "mlflow",
+"name": "MLflow",
+"cat": "AI",
+"aliases": [
+"mlflow",
+"weights & biases",
+"wandb",
+"experiment tracking"
+]
+},
+{
+"id": "onnx",
+"name": "Model optimization",
+"cat": "AI",
+"aliases": [
+"onnx",
+"quantization",
+"tensorrt",
+"model compression",
+"تحسين النماذج"
+]
+},
+{
+"id": "recsys",
+"name": "Recommender systems",
+"cat": "AI",
+"aliases": [
+"recommendation systems",
+"recommender",
+"أنظمة التوصية"
+]
+},
+{
+"id": "timeseries",
+"name": "Time series forecasting",
+"cat": "AI",
+"aliases": [
+"time series",
+"forecasting",
+"التنبؤ",
+"السلاسل الزمنية"
+]
+},
+{
+"id": "rl",
+"name": "Reinforcement learning",
+"cat": "AI",
+"aliases": [
+"reinforcement learning",
+"التعلم المعزز"
+]
+},
+{
+"id": "gradio",
+"name": "Gradio / Streamlit",
+"cat": "AI",
+"aliases": [
+"gradio",
+"streamlit"
+]
+},
+{
+"id": "jupyter",
+"name": "Jupyter",
+"cat": "Tools",
+"aliases": [
+"jupyter notebook",
+"notebooks",
+"colab",
+"google colab",
+"kaggle"
+]
+},
+{
+"id": "cybersecurity",
+"name": "Cybersecurity",
+"cat": "Security",
+"aliases": [
+"security",
+"information security",
+"الأمن السيبراني",
+"امن المعلومات",
+"أمن المعلومات"
+]
+},
+{
+"id": "netsec",
+"name": "Network security",
+"cat": "Security",
+"aliases": [
+"network security",
+"firewalls",
+"ids",
+"ips",
+"intrusion detection",
+"snort",
+"أمن الشبكات"
+]
+},
+{
+"id": "soc",
+"name": "SOC operations",
+"cat": "Security",
+"aliases": [
+"soc",
+"siem",
+"splunk",
+"qradar",
+"security monitoring",
+"incident response",
+"مركز العمليات الأمنية"
+]
+},
+{
+"id": "pentest",
+"name": "Penetration testing",
+"cat": "Security",
+"aliases": [
+"penetration testing",
+"ethical hacking",
+"vulnerability assessment",
+"اختبار الاختراق"
+]
+},
+{
+"id": "grc",
+"name": "GRC & compliance",
+"cat": "Security",
+"aliases": [
+"grc",
+"governance risk compliance",
+"iso 27001",
+"nca ecc",
+"الحوكمة والامتثال"
+]
+},
+{
+"id": "iam",
+"name": "Identity & access management",
+"cat": "Security",
+"aliases": [
+"iam",
+"active directory",
+"sso",
+"oauth"
+]
+},
+{
+"id": "cryptography",
+"name": "Cryptography",
+"cat": "Security",
+"aliases": [
+"encryption",
+"التشفير"
+]
+},
+{
+"id": "networking",
+"name": "Computer networking",
+"cat": "Systems",
+"aliases": [
+"networking",
+"tcp/ip",
+"routing",
+"switching",
+"ccna",
+"datacom",
+"الشبكات",
+"شبكات الحاسب"
+]
+},
+{
+"id": "virtualization",
+"name": "Virtualization",
+"cat": "Systems",
+"aliases": [
+"vmware",
+"hyper-v",
+"virtual machines",
+"الافتراضية"
+]
+},
+{
+"id": "embedded",
+"name": "Embedded systems",
+"cat": "Systems",
+"aliases": [
+"embedded",
+"microcontrollers",
+"arduino",
+"raspberry pi",
+"الأنظمة المدمجة"
+]
+},
+{
+"id": "iot",
+"name": "Internet of Things",
+"cat": "Systems",
+"aliases": [
+"iot",
+"internet of things",
+"إنترنت الأشياء"
+]
+},
+{
+"id": "robotics",
+"name": "Robotics",
+"cat": "Systems",
+"aliases": [
+"ros",
+"الروبوتات"
+]
+},
+{
+"id": "fpga",
+"name": "FPGA / digital design",
+"cat": "Systems",
+"aliases": [
+"fpga",
+"vhdl",
+"verilog",
+"digital design"
+]
+},
+{
+"id": "mobile",
+"name": "Mobile development",
+"cat": "Mobile",
+"aliases": [
+"mobile development",
+"android",
+"ios",
+"تطبيقات الجوال"
+]
+},
+{
+"id": "flutter",
+"name": "Flutter",
+"cat": "Mobile",
+"aliases": [
+"dart",
+"فلاتر"
+]
+},
+{
+"id": "reactnative",
+"name": "React Native",
+"cat": "Mobile",
+"aliases": [
+"react native"
+]
+},
+{
+"id": "uiux",
+"name": "UI/UX design",
+"cat": "Design",
+"aliases": [
+"ui/ux",
+"ux",
+"ui design",
+"figma",
+"user experience",
+"تجربة المستخدم"
+]
+},
+{
+"id": "testing",
+"name": "Software testing",
+"cat": "Engineering",
+"aliases": [
+"unit testing",
+"pytest",
+"jest",
+"qa",
+"automated testing",
+"اختبار البرمجيات"
+]
+},
+{
+"id": "agile",
+"name": "Agile / Scrum",
+"cat": "Engineering",
+"aliases": [
+"agile",
+"scrum",
+"jira",
+"kanban",
+"اجايل",
+"سكرم"
+]
+},
+{
+"id": "pm",
+"name": "Project management",
+"cat": "Business",
+"aliases": [
+"project management",
+"pmp",
+"إدارة المشاريع"
+]
+},
+{
+"id": "documentation",
+"name": "Technical documentation",
+"cat": "Engineering",
+"aliases": [
+"technical writing",
+"documentation",
+"التوثيق"
+]
+},
+{
+"id": "english",
+"name": "English",
+"cat": "Language",
+"aliases": [
+"english language",
+"fluent english",
+"اللغة الإنجليزية",
+"الانجليزية",
+"الإنجليزية"
+]
+},
+{
+"id": "arabic",
+"name": "Arabic",
+"cat": "Language",
+"aliases": [
+"arabic language",
+"اللغة العربية"
+]
+},
+{
+"id": "communication",
+"name": "Communication",
+"cat": "Soft",
+"aliases": [
+"communication skills",
+"التواصل",
+"مهارات التواصل"
+]
+},
+{
+"id": "teamwork",
+"name": "Teamwork",
+"cat": "Soft",
+"aliases": [
+"team player",
+"collaboration",
+"العمل الجماعي",
+"العمل ضمن فريق"
+]
+},
+{
+"id": "problemsolving",
+"name": "Problem solving",
+"cat": "Soft",
+"aliases": [
+"problem-solving",
+"analytical thinking",
+"critical thinking",
+"حل المشكلات",
+"التفكير التحليلي"
+]
+},
+{
+"id": "presentation",
+"name": "Presentation skills",
+"cat": "Soft",
+"aliases": [
+"presenting",
+"public speaking",
+"العرض والتقديم"
+]
+},
+{
+"id": "leadership",
+"name": "Leadership",
+"cat": "Soft",
+"aliases": [
+"team lead",
+"القيادة"
+]
+},
+{
+"id": "stakeholder",
+"name": "Stakeholder management",
+"cat": "Soft",
+"aliases": [
+"stakeholders",
+"client communication",
+"التعامل مع العملاء"
+]
+}
+]
